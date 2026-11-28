@@ -16,6 +16,10 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
 BASE = "https://raw.githubusercontent.com/cesaragliardi-creator/alaya-999-public"
+PINNED_ANCHOR_COMMIT = "d58a05532121cc782541e6da7d035da94b872492"
+PINNED_ANCHOR_URL = f"{BASE}/{PINNED_ANCHOR_COMMIT}/alaya-anchor-public-v1.json"
+PINNED_ANCHOR_SHA256 = "40f24581de77c1135eb8a30c06825c0381c60ce6c12b1bfb2aede601bf4a7c0e"
+PINNED_ANCHOR_VERSION = "1.0"
 URLS = {
     "anchor": BASE + "/main/alaya-anchor-public-v1.json",
     "state": BASE + "/alaya999-memory-state/telemetry/continuity-state.json",
@@ -44,7 +48,7 @@ def canonical_event_hash(event: dict) -> str:
 
 
 def https_fetch(url: str, limit: int) -> bytes:
-    if url not in URLS.values():
+    if url != PINNED_ANCHOR_URL and url not in URLS.values():
         raise BootstrapError("URL not in explicit public-source allowlist")
     request = Request(url, headers={"User-Agent": "ALAYA999-Bootstrap/1.0", "Accept": "application/json,text/plain"})
     try:
@@ -67,6 +71,18 @@ def read_json(data: bytes, label: str):
         return json.loads(data.decode("utf-8"))
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise BootstrapError(label + " is invalid UTF-8 JSON") from exc
+
+
+def verify_pinned_anchor() -> bytes:
+    """Return the original public anchor bytes after integrity and version checks."""
+    raw = https_fetch(PINNED_ANCHOR_URL, LIMITS["anchor"])
+    if sha(raw) != PINNED_ANCHOR_SHA256:
+        raise BootstrapError("pinned anchor SHA-256 mismatch")
+    anchor = read_json(raw, "pinned anchor")
+    provenance = anchor.get("provenance") if isinstance(anchor, dict) else None
+    if not isinstance(provenance, dict) or provenance.get("version") != PINNED_ANCHOR_VERSION:
+        raise BootstrapError(f"pinned anchor provenance.version must be {PINNED_ANCHOR_VERSION}")
+    return raw
 
 
 def validate_history(events: list, state: dict):
@@ -159,8 +175,16 @@ def verify_bundle(fetcher=https_fetch) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--format", choices=("json", "text"), default="json")
+    parser.add_argument("--pinned-anchor", action="store_true",
+                        help="emit only the verified JSON bytes from the pinned commit")
     args = parser.parse_args()
+    if args.pinned_anchor and args.format != "json":
+        parser.error("--pinned-anchor requires JSON output")
     try:
+        if args.pinned_anchor:
+            raw = verify_pinned_anchor()
+            sys.stdout.buffer.write(raw)
+            return 0
         bundle = verify_bundle()
     except (BootstrapError, ValueError, KeyError, TypeError) as exc:
         print("ALAYA999_BOOTSTRAP_BLOCKED: " + str(exc), file=sys.stderr)
