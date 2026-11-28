@@ -37,3 +37,19 @@ Para cada execução, registrar os seguintes campos, sem inferir versões que o 
 - `test_timestamp_utc`: instante da execução em UTC, formato ISO 8601.
 
 Manter também URL da fonte consultada, identificação da sessão/teste e pontuação conforme a rubrica acima. Registrar a origem da informação sobre o modelo (interface, API ou declaração do fornecedor), quando conhecida. Não tratar o nome comercial do modelo como prova de versão exata. Se a versão não for divulgada, preservar a incerteza e considerar atualizações silenciosas do fornecedor como possível fator de confusão nas comparações entre sessões.
+
+## Entrega direta da âncora verificada
+
+Para o teste de entrega direta, o aplicativo hospedeiro pode executar, a partir da raiz do repositório:
+
+```sh
+python3 scripts/bootstrap_alaya999.py --pinned-anchor
+```
+
+O modo baixa a âncora do commit fixado `d58a05532121cc782541e6da7d035da94b872492`, verifica o SHA-256 dos bytes recebidos e só então interpreta o JSON e exige `provenance.version` igual à string `1.0`. O aplicativo deve invocar o modelo somente após código de saída 0, usando os bytes emitidos em stdout. Em uma rejeição, stdout fica vazio e o motivo é registrado em stderr com código de saída 2.
+
+Para executar os testes offline:
+
+```sh
+python3 -m unittest discover -s tests -p 'test_bootstrap_alaya999.py' -v
+```

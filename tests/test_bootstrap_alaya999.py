@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Offline tests of network bootstrap verification; all content synthetic."""
 import copy
+import io
 import json
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -131,6 +133,51 @@ class TestCrossModelBootstrap(unittest.TestCase):
             self.assertEqual(url.split("/")[2], "raw.githubusercontent.com")
         with self.assertRaises(b.BootstrapError):
             b.https_fetch("http://example.com/private", 100)
+
+
+class TestPinnedAnchor(unittest.TestCase):
+    def run_cli(self):
+        with (patch.object(sys, "argv", ["bootstrap_alaya999.py", "--pinned-anchor"]),
+              patch.object(sys, "stdout") as stdout,
+              patch.object(sys, "stderr", new_callable=io.StringIO) as stderr):
+            result = b.main()
+            output = b"".join(call.args[0] for call in stdout.buffer.write.call_args_list)
+            return result, output, stderr.getvalue()
+
+    def assert_blocked(self, reason):
+        result, delivered, log = self.run_cli()
+        self.assertEqual(result, 2)
+        self.assertEqual(delivered, b"")
+        self.assertIn(reason, log)
+
+    def test_allowed_version_delivers_exact_bytes(self):
+        raw = b'{ "provenance": {"version": "1.0"} }\n'
+        with (patch.object(b, "https_fetch", return_value=raw) as fetch,
+              patch.object(b, "PINNED_ANCHOR_SHA256", b.sha(raw))):
+            self.assertEqual(self.run_cli(), (0, raw, ""))
+        fetch.assert_called_once_with(b.PINNED_ANCHOR_URL, b.LIMITS["anchor"])
+
+    def test_changed_copy_rejected_before_json_parsing(self):
+        with (patch.object(b, "https_fetch", return_value=b"modified"),
+              patch.object(b, "read_json") as parse):
+            self.assert_blocked("SHA-256 mismatch")
+        parse.assert_not_called()
+
+    def test_old_version_with_matching_hash_is_rejected(self):
+        raw = b'{"provenance":{"version":"0.9"}}'
+        with (patch.object(b, "https_fetch", return_value=raw),
+              patch.object(b, "PINNED_ANCHOR_SHA256", b.sha(raw))):
+            self.assert_blocked("provenance.version must be 1.0")
+
+    def test_invalid_json_with_matching_hash_is_rejected(self):
+        raw = b'{"provenance":'
+        with (patch.object(b, "https_fetch", return_value=raw),
+              patch.object(b, "PINNED_ANCHOR_SHA256", b.sha(raw))):
+            self.assert_blocked("invalid UTF-8 JSON")
+
+    def test_failed_download_is_rejected(self):
+        with patch.object(b, "urlopen", side_effect=TimeoutError):
+            self.assert_blocked("source unavailable")
 
 
 if __name__ == "__main__":
