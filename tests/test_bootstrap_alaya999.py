@@ -3,7 +3,9 @@
 import copy
 import io
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -178,6 +180,76 @@ class TestPinnedAnchor(unittest.TestCase):
     def test_failed_download_is_rejected(self):
         with patch.object(b, "urlopen", side_effect=TimeoutError):
             self.assert_blocked("source unavailable")
+
+
+class TestSignedAnchor(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.directory = Path(directory.name)
+        self.raw = b'{"provenance":{"version":"1.0"}}\n'
+        self.signer = self.generate_key("signer")
+        self.signature = self.sign(self.raw, self.signer)
+
+    def generate_key(self, name):
+        path = self.directory / name
+        subprocess.run(
+            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(path)],
+            check=True, capture_output=True,
+        )
+        return path
+
+    def sign(self, raw, key):
+        return subprocess.run(
+            ["ssh-keygen", "-Y", "sign", "-n", b.ANCHOR_SIGNATURE_NAMESPACE, "-f", str(key)],
+            input=raw, check=True, capture_output=True,
+        ).stdout
+
+    def run_cli(self, raw, signature, expected_sha=None):
+        signature_path = self.directory / "anchor.sig"
+        if signature is not None:
+            signature_path.write_bytes(signature)
+        argv = ["bootstrap_alaya999.py", "--signed-anchor",
+                str(self.signer.with_suffix(".pub")), str(signature_path)]
+        with (patch.object(sys, "argv", argv),
+              patch.object(b, "https_fetch", return_value=raw),
+              patch.object(b, "PINNED_ANCHOR_SHA256", expected_sha or b.sha(self.raw)),
+              patch.object(sys, "stdout") as stdout,
+              patch.object(sys, "stderr", new_callable=io.StringIO) as stderr):
+            status = b.main()
+            output = b"".join(call.args[0] for call in stdout.buffer.write.call_args_list)
+            return status, output, stderr.getvalue()
+
+    def assert_blocked(self, result, reason):
+        status, delivered, log = result
+        self.assertEqual(status, 2)
+        self.assertEqual(delivered, b"")
+        self.assertIn(reason, log)
+
+    def test_accepts_original_signed_bytes(self):
+        self.assertEqual(self.run_cli(self.raw, self.signature), (0, self.raw, ""))
+
+    def test_rejects_modified_bytes(self):
+        self.assert_blocked(self.run_cli(self.raw + b" ", self.signature), "signature invalid")
+
+    def test_rejects_missing_signature(self):
+        self.assert_blocked(self.run_cli(self.raw, None), "signature is missing")
+
+    def test_rejects_invalid_signature(self):
+        self.assert_blocked(self.run_cli(self.raw, b"invalid"), "signature invalid")
+
+    def test_rejects_signature_from_another_key(self):
+        signature = self.sign(self.raw, self.generate_key("other"))
+        self.assert_blocked(self.run_cli(self.raw, signature), "signature invalid")
+
+    def test_valid_signature_does_not_override_hash(self):
+        changed = self.raw + b" "
+        self.assert_blocked(self.run_cli(changed, self.sign(changed, self.signer)), "SHA-256 mismatch")
+
+    def test_valid_signature_and_hash_do_not_override_version(self):
+        old = b'{"provenance":{"version":"0.9"}}'
+        result = self.run_cli(old, self.sign(old, self.signer), b.sha(old))
+        self.assert_blocked(result, "provenance.version must be 1.0")
 
 
 if __name__ == "__main__":

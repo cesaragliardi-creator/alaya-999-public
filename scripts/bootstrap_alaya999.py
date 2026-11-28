@@ -10,8 +10,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
+import subprocess
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
@@ -20,6 +24,8 @@ PINNED_ANCHOR_COMMIT = "d58a05532121cc782541e6da7d035da94b872492"
 PINNED_ANCHOR_URL = f"{BASE}/{PINNED_ANCHOR_COMMIT}/alaya-anchor-public-v1.json"
 PINNED_ANCHOR_SHA256 = "40f24581de77c1135eb8a30c06825c0381c60ce6c12b1bfb2aede601bf4a7c0e"
 PINNED_ANCHOR_VERSION = "1.0"
+ANCHOR_SIGNATURE_NAMESPACE = "alaya-anchor@alaya-999.org"
+ANCHOR_SIGNER = "alaya-999"
 URLS = {
     "anchor": BASE + "/main/alaya-anchor-public-v1.json",
     "state": BASE + "/alaya999-memory-state/telemetry/continuity-state.json",
@@ -76,13 +82,46 @@ def read_json(data: bytes, label: str):
 def verify_pinned_anchor() -> bytes:
     """Return the original public anchor bytes after integrity and version checks."""
     raw = https_fetch(PINNED_ANCHOR_URL, LIMITS["anchor"])
+    validate_pinned_anchor(raw)
+    return raw
+
+
+def verify_signed_anchor(public_key: Path, signature: Path) -> bytes:
+    """Verify the downloaded bytes with the caller's trusted Ed25519 key."""
+    raw = https_fetch(PINNED_ANCHOR_URL, LIMITS["anchor"])
+    try:
+        key_fields = public_key.read_text(encoding="utf-8").split()
+        if (len(key_fields) < 2 or key_fields[0] != "ssh-ed25519"
+                or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", key_fields[1])):
+            raise BootstrapError("expected a trusted OpenSSH Ed25519 public key")
+        if not signature.is_file():
+            raise BootstrapError("detached anchor signature is missing")
+        with TemporaryDirectory() as directory:
+            allowed_signers = Path(directory) / "allowed_signers"
+            allowed_signers.write_text(
+                f"{ANCHOR_SIGNER} ssh-ed25519 {key_fields[1]}\n", encoding="ascii"
+            )
+            result = subprocess.run(
+                ["ssh-keygen", "-Y", "verify", "-f", str(allowed_signers),
+                 "-I", ANCHOR_SIGNER, "-n", ANCHOR_SIGNATURE_NAMESPACE,
+                 "-s", str(signature.resolve())],
+                input=raw, capture_output=True, timeout=15, check=False,
+            )
+    except (OSError, UnicodeError, subprocess.TimeoutExpired) as exc:
+        raise BootstrapError("could not verify detached anchor signature") from exc
+    if result.returncode != 0:
+        raise BootstrapError("detached anchor signature invalid for the trusted Ed25519 key")
+    validate_pinned_anchor(raw)
+    return raw
+
+
+def validate_pinned_anchor(raw: bytes) -> None:
     if sha(raw) != PINNED_ANCHOR_SHA256:
         raise BootstrapError("pinned anchor SHA-256 mismatch")
     anchor = read_json(raw, "pinned anchor")
     provenance = anchor.get("provenance") if isinstance(anchor, dict) else None
     if not isinstance(provenance, dict) or provenance.get("version") != PINNED_ANCHOR_VERSION:
         raise BootstrapError(f"pinned anchor provenance.version must be {PINNED_ANCHOR_VERSION}")
-    return raw
 
 
 def validate_history(events: list, state: dict):
@@ -175,12 +214,19 @@ def verify_bundle(fetcher=https_fetch) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--format", choices=("json", "text"), default="json")
-    parser.add_argument("--pinned-anchor", action="store_true",
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--pinned-anchor", action="store_true",
                         help="emit only the verified JSON bytes from the pinned commit")
+    modes.add_argument("--signed-anchor", nargs=2, type=Path, metavar=("PUBLIC_KEY", "SIGNATURE"),
+                       help="emit pinned JSON only after detached Ed25519 signature verification")
     args = parser.parse_args()
-    if args.pinned_anchor and args.format != "json":
-        parser.error("--pinned-anchor requires JSON output")
+    if (args.pinned_anchor or args.signed_anchor) and args.format != "json":
+        parser.error("anchor verification requires JSON output")
     try:
+        if args.signed_anchor:
+            raw = verify_signed_anchor(*args.signed_anchor)
+            sys.stdout.buffer.write(raw)
+            return 0
         if args.pinned_anchor:
             raw = verify_pinned_anchor()
             sys.stdout.buffer.write(raw)
