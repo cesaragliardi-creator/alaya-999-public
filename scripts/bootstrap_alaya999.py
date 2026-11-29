@@ -12,6 +12,7 @@ import base64
 import binascii
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -205,7 +206,7 @@ def validate_history(events: list, state: dict):
 
 
 def verify_bundle(fetcher=https_fetch, *, authenticated_anchor: bytes | None = None) -> dict:
-    """Audit public history and optionally bind it to a previously authenticated anchor."""
+    """Audit history consistency and optionally bind it to an authenticated anchor."""
     raw = {
         label: authenticated_anchor if label == "anchor" and authenticated_anchor is not None
         else fetcher(url, LIMITS[label])
@@ -254,10 +255,34 @@ def verify_bundle(fetcher=https_fetch, *, authenticated_anchor: bytes | None = N
     }
 
 
+def require_current_history(bundle: dict, reference_file: Path | None) -> None:
+    """Compare the verified history to a reference controlled by the model host."""
+    unavailable = "could not verify memory freshness"
+    if reference_file is None:
+        raise BootstrapError(f"{unavailable}: --trusted-head-file is required")
+    try:
+        raw = read_local_artifact(reference_file, 4096, "trusted memory head")
+        reference = read_json(raw, "trusted memory head")
+    except BootstrapError as exc:
+        raise BootstrapError(f"{unavailable}: {exc}") from exc
+
+    sequence = reference.get("event_sequence") if isinstance(reference, dict) else None
+    digest = reference.get("event_head_sha256") if isinstance(reference, dict) else None
+    if (type(sequence) is not int or sequence < 1
+        or not isinstance(digest, str) or re.fullmatch(r"[a-f0-9]{64}", digest) is None):
+        raise BootstrapError(f"{unavailable}: invalid trusted memory head")
+    if bundle["event_sequence"] < sequence:
+        raise BootstrapError("restored memory is older than the trusted current history")
+    if (bundle["event_sequence"], bundle["event_head_sha256"]) != (sequence, digest):
+        raise BootstrapError("memory does not match the trusted current history")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--format", choices=("json", "text"), default="json")
     parser.add_argument("--anchor-file", type=Path, help="verify a local copy of the pinned anchor")
+    parser.add_argument("--trusted-head-file", type=Path,
+                        help="host-controlled current event sequence and SHA-256 for memory delivery")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--pinned-anchor", action="store_true",
                         help="emit authenticated anchor bytes using the repository public key and signature")
@@ -270,6 +295,8 @@ def main():
         parser.error("--anchor-file applies only to authenticated delivery")
     if (args.pinned_anchor or args.signed_anchor) and args.format != "json":
         parser.error("anchor verification requires JSON output")
+    if args.trusted_head_file is not None and (args.pinned_anchor or args.signed_anchor or args.audit_public_history):
+        parser.error("--trusted-head-file applies only to current memory delivery")
     try:
         if args.audit_public_history:
             bundle = verify_bundle()
@@ -281,6 +308,7 @@ def main():
             sys.stdout.buffer.write(raw)
             return 0
         bundle = verify_bundle(authenticated_anchor=raw)
+        require_current_history(bundle, args.trusted_head_file)
     except (BootstrapError, ValueError, KeyError, TypeError) as exc:
         print("ALAYA999_BOOTSTRAP_BLOCKED: " + str(exc), file=sys.stderr)
         return 2

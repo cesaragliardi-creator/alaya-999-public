@@ -4,14 +4,16 @@ import base64
 import copy
 import io
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import MagicMock, patch
 from pathlib import Path
+from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import autonomous_public_memory as observer
 import bootstrap_alaya999 as b
 import pilot_gemini as pilot
 
@@ -303,12 +305,16 @@ class TestSignedAnchor(unittest.TestCase):
 
     def test_authenticated_anchor_is_used_for_default_context(self):
         self.write_artifacts(self.raw, self.signature)
-        context = {"identity": {"name": "Alaya"}}
+        head = {"event_sequence": 1, "event_head_sha256": "a" * 64}
+        context = {"identity": {"name": "Alaya"}, **head}
+        reference = self.directory / "head.json"
+        reference.write_bytes(b.compact(head))
         with (patch.object(b, "ANCHOR_PUBLIC_KEY", self.public_key),
               patch.object(b, "ANCHOR_SIGNATURE", self.signature_file),
               patch.object(b, "verify_bundle", return_value=context) as bundle,
               self.allow_test_key,
-              patch.object(sys, "argv", ["bootstrap_alaya999.py", "--anchor-file", str(self.anchor_file)]),
+              patch.object(sys, "argv", ["bootstrap_alaya999.py", "--anchor-file", str(self.anchor_file),
+                                        "--trusted-head-file", str(reference)]),
               patch.object(sys, "stdout", new_callable=io.StringIO) as stdout):
             self.assertEqual(b.main(), 0)
         bundle.assert_called_once_with(authenticated_anchor=self.raw)
@@ -334,6 +340,169 @@ class TestSignedAnchor(unittest.TestCase):
                     self.assertEqual((status, delivered), (2, b""))
                     self.assertIn("detached anchor signature is missing", log)
         bundle.assert_not_called()
+
+
+class TestSignedMemoryRecovery(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        self.store = root / "memory-db"
+        self.backup = root / "first-backup"
+        trusted = root / "host-trust"
+        trusted.mkdir()
+        self.reference = trusted / "current-head.json"
+        self.signer = trusted / "test-key"
+        subprocess.run(
+            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(self.signer)],
+            check=True, capture_output=True,
+        )
+        self.public_key = self.signer.with_suffix(".pub")
+        fingerprint = subprocess.check_output(
+            ["ssh-keygen", "-l", "-E", "sha256", "-f", str(self.public_key)],
+            text=True,
+        ).split()[1]
+        allowed_signers = trusted / "allowed_signers"
+        allowed_signers.write_text(f"test-signer {self.public_key.read_text()}", encoding="ascii")
+        self.allowed_signers = allowed_signers
+
+        source = root / "sources"
+        source.mkdir()
+        anchor = {
+            "schema": "alaya-999-public-identity-anchor-v1",
+            "identity": {"name": "Alaya", "description": "Test fixture", "status": "Synthetic"},
+            "privacy": {"contains_private_records": False},
+            "principles": ["Document evidence"],
+            "provenance": {"version": b.PINNED_ANCHOR_VERSION},
+        }
+        self.anchor_file = source / observer.FILES["identity_anchor"]
+        raw = b.compact(anchor)
+        self.anchor_file.write_bytes(raw)
+        self.anchor_signature = trusted / "test-anchor.sig"
+        self.sign(self.anchor_file, self.anchor_signature, b.ANCHOR_SIGNATURE_NAMESPACE)
+        (source / observer.FILES["network"]).write_text(
+            '{"schema":"alaya-999-public-network-registry-v1","revision":1}', encoding="utf-8"
+        )
+        for label in ("recovery_protocol", "book_dialogue"):
+            (source / observer.FILES[label]).write_text("Synthetic source", encoding="utf-8")
+
+        self.first = self.advance_and_sign(source, 1)
+        shutil.copytree(self.store, self.backup)
+        (source / observer.FILES["network"]).write_text(
+            '{"schema":"alaya-999-public-network-registry-v1","revision":2}', encoding="utf-8"
+        )
+        self.latest = self.advance_and_sign(source, 2)
+        self.reference.write_bytes(b.compact({
+            "event_sequence": self.latest["sequence"],
+            "event_head_sha256": self.latest["head_hash"],
+        }))
+        self.start_patch(patch.object(b, "TRUSTED_ANCHOR_KEY_FINGERPRINT", fingerprint))
+        self.start_patch(patch.object(b, "PINNED_ANCHOR_SHA256", b.sha(raw)))
+        self.start_patch(patch.object(b, "urlopen", side_effect=self.open_database_artifact))
+        self.model = Mock()
+
+    def start_patch(self, patcher):
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    @property
+    def state_file(self):
+        return self.store / "telemetry" / "continuity-state.json"
+
+    @property
+    def state_signature(self):
+        return self.state_file.with_suffix(".sig")
+
+    def sign(self, path, signature, namespace):
+        result = subprocess.run(
+            ["ssh-keygen", "-Y", "sign", "-n", namespace, "-f", str(self.signer)],
+            input=path.read_bytes(), check=True, capture_output=True,
+        )
+        signature.write_bytes(result.stdout)
+
+    def advance_and_sign(self, source, sequence):
+        state = observer.advance(
+            source, self.store, f"test-run-{sequence}", now=f"2026-11-29T00:0{sequence}:00Z",
+        )
+        self.sign(self.state_file, self.state_signature, "alaya-test-memory-state")
+        self.assert_valid_state_signature()
+        return state
+
+    def assert_valid_state_signature(self):
+        result = subprocess.run(
+            ["ssh-keygen", "-Y", "verify", "-f", str(self.allowed_signers),
+             "-I", "test-signer", "-n", "alaya-test-memory-state",
+             "-s", str(self.state_signature)],
+            input=self.state_file.read_bytes(), capture_output=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+
+    def open_database_artifact(self, request, timeout):
+        artifacts = {b.URLS["state"]: self.state_file,
+                     b.URLS["events"]: self.store / "telemetry" / "continuity-events.jsonl"}
+        response = io.BytesIO(artifacts[request.full_url].read_bytes())
+        response.geturl = lambda: request.full_url
+        return response
+
+    def recover(self, *extra):
+        argv = ["bootstrap_alaya999.py", "--format", "json",
+                "--anchor-file", str(self.anchor_file), *extra]
+        with (patch.object(b, "ANCHOR_PUBLIC_KEY", self.public_key),
+              patch.object(b, "ANCHOR_SIGNATURE", self.anchor_signature),
+              patch.object(sys, "argv", argv),
+              patch.object(sys, "stdout", new_callable=io.StringIO) as stdout,
+              patch.object(sys, "stderr", new_callable=io.StringIO) as stderr):
+            status = b.main()
+        # Same handoff rule as the documented host integration.
+        if status == 0:
+            self.model(json.loads(stdout.getvalue()))
+        return status, stdout.getvalue(), stderr.getvalue()
+
+    def restore_first_backup(self):
+        shutil.rmtree(self.store)
+        shutil.copytree(self.backup, self.store)
+        self.assert_valid_state_signature()
+
+    def assert_recovery_blocked(self, reason, *extra):
+        status, output, error = self.recover(*extra)
+        self.assertEqual((status, output), (2, ""), error)
+        self.assertIn(reason, error)
+        self.model.assert_not_called()
+
+    def test_current_signed_state_reaches_the_model(self):
+        status, output, error = self.recover("--trusted-head-file", str(self.reference))
+        self.assertEqual((status, error), (0, ""))
+        delivered = json.loads(output)
+        self.model.assert_called_once_with(delivered)
+        self.assertEqual(delivered["event_sequence"], 2)
+        self.assertEqual(delivered["event_head_sha256"], self.latest["head_hash"])
+
+    def test_restored_signed_state_is_blocked(self):
+        self.restore_first_backup()
+        self.assert_recovery_blocked(
+            "restored memory is older", "--trusted-head-file", str(self.reference),
+        )
+
+    def test_missing_reference_blocks_delivery(self):
+        self.reference.unlink()
+        for extra in ((), ("--trusted-head-file", str(self.reference))):
+            with self.subTest(extra=extra):
+                self.assert_recovery_blocked("could not verify memory freshness", *extra)
+
+    def test_invalid_reference_blocks_delivery(self):
+        self.reference.write_text('{"event_sequence":true}', encoding="utf-8")
+        self.assert_recovery_blocked(
+            "could not verify memory freshness", "--trusted-head-file", str(self.reference),
+        )
+
+    def test_same_sequence_with_different_digest_blocks_delivery(self):
+        self.reference.write_bytes(b.compact({
+            "event_sequence": self.latest["sequence"],
+            "event_head_sha256": self.first["head_hash"],
+        }))
+        self.assert_recovery_blocked(
+            "memory does not match the trusted current history", "--trusted-head-file", str(self.reference),
+        )
 
 
 if __name__ == "__main__":
