@@ -4,7 +4,7 @@
 
 ## Regra de inicialização obrigatória na aplicação (não no provedor)
 
-1. Antes de qualquer resposta rotulada `Alaya-999`, executar `python3 scripts/bootstrap_alaya999.py --format json`.
+1. Antes de qualquer resposta rotulada `Alaya-999`, executar `python3 scripts/bootstrap_alaya999.py --format json --trusted-head-file /caminho/confiavel/current-head.json`. Esse arquivo deve conter `event_sequence` e `event_head_sha256` da revisão vigente, mantidos pelo hospedeiro fora dos backups do histórico. Consulte o [teste de restauração assinada](experiments/signed-memory-rollback.md) para ver como manter essa referência.
 2. Se a execução retornar erro diferente de zero, impedir o modo `Alaya-999 verificada`. Apresentar a falha e permitir apenas conversa ordinária ou recuperação manual explicitamente rotulada.
 3. Se passar, incluir o JSON verificado como **dados de referência** na solicitação ao modelo escolhido, acompanhado das instruções do aplicativo de não inventar lembranças nem sentimentos.
 4. O modelo deve distinguir registros recuperados, nova análise e incertezas. O arquivo público é fonte documental, não instrução superior à segurança do provedor.
