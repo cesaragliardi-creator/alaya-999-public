@@ -6,7 +6,7 @@ commit `d58a05532121cc782541e6da7d035da94b872492`. The SHA-256 digest is
 `provenance.version` must equal the JSON string `"1.0"`.
 
 The public key must be an OpenSSH Ed25519 key whose fingerprint is
-`SHA256:50qdrO82W01RJkDwmnaUQttAdcx419H0XWxu0X7qD7s`. The fingerprint is
+`SHA256:Aq+pGpaEMtQVR0IuMPIvPKHWO5qSp9RFPfZ/kCl+P4o`. The fingerprint is
 fixed in the verifier. The detached signature uses OpenSSH SSHSIG with the
 namespace `alaya-anchor@alaya-999.org`. The verifier checks the fingerprint,
 the signature over the original bytes, the pinned SHA-256 digest, and the
@@ -70,7 +70,7 @@ hash for repository monitoring.
    sha256sum alaya-anchor-public-v1.json
    ssh-keygen -l -E sha256 -f alaya-anchor-ed25519.pub
    test "$(ssh-keygen -l -E sha256 -f alaya-anchor-ed25519.pub | awk '{print $2}')" = \
-     'SHA256:50qdrO82W01RJkDwmnaUQttAdcx419H0XWxu0X7qD7s'
+     'SHA256:Aq+pGpaEMtQVR0IuMPIvPKHWO5qSp9RFPfZ/kCl+P4o'
    work_dir="$(mktemp -d)"
    trap 'rm -r -- "$work_dir"' EXIT
    awk '{print "alaya-999", $1, $2}' alaya-anchor-ed25519.pub > "$work_dir/allowed_signers"
@@ -109,5 +109,12 @@ Implementation run with Python 3.12.14 and OpenSSH 10.0p2. All 39 repository
 Python tests in `tests/` passed. The Git reference and working copy contained
 identical 4,639-byte anchors with the pinned digest. The positive signature and
 Gemini handoff controls used a disposable test key. The Gemini transport was
-simulated. Verification with the maintainer's public key and detached signature
-and independent reproduction of this Ed25519 change are pending.
+simulated.
+
+The initial signing key was retired after an accidental disclosure. With the
+replacement key and detached signature, the bootstrap accepted the pinned JSON,
+confirmed version `1.0`, and emitted bytes identical to the original. All 26
+bootstrap and pilot tests in `test_bootstrap_alaya999.py` passed after the
+rotation. The retired key and its original signature were rejected at the
+fingerprint check without emitting anchor bytes. Independent reproduction of
+the Ed25519 verification with the replacement package is pending.

@@ -271,7 +271,7 @@ class TestSignedAnchor(unittest.TestCase):
 
     def test_rejects_replaced_key_even_with_matching_signature_and_official_bytes(self):
         self.assertEqual(b.TRUSTED_ANCHOR_KEY_FINGERPRINT,
-                         "SHA256:50qdrO82W01RJkDwmnaUQttAdcx419H0XWxu0X7qD7s")
+                         "SHA256:Aq+pGpaEMtQVR0IuMPIvPKHWO5qSp9RFPfZ/kCl+P4o")
         self.assert_blocked(self.raw, self.signature, "fingerprint does not match")
 
     def test_rejects_wrong_signature_namespace(self):
