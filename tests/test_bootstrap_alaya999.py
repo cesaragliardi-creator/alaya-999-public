@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Offline tests of network bootstrap verification; all content synthetic."""
+"""Offline bootstrap tests with temporary signing keys and no model requests."""
+import base64
 import copy
 import io
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import bootstrap_alaya999 as b
+import pilot_gemini as pilot
 
 
 class TestCrossModelBootstrap(unittest.TestCase):
@@ -135,49 +139,201 @@ class TestCrossModelBootstrap(unittest.TestCase):
             b.https_fetch("http://example.com/private", 100)
 
 
-class TestPinnedAnchor(unittest.TestCase):
-    def run_cli(self):
-        with (patch.object(sys, "argv", ["bootstrap_alaya999.py", "--pinned-anchor"]),
+class TestSignedAnchor(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.directory = Path(directory.name)
+        self.raw = (b.REPO_ROOT / "alaya-anchor-public-v1.json").read_bytes()
+        self.signer = self.generate_key("signer")
+        self.public_key = self.signer.with_suffix(".pub")
+        self.fingerprint = subprocess.check_output(
+            ["ssh-keygen", "-l", "-E", "sha256", "-f", str(self.public_key)],
+            text=True,
+        ).split()[1]
+        self.signature = self.sign(self.raw, self.signer)
+        self.signature_file = self.directory / "anchor.sig"
+        self.anchor_file = self.directory / "anchor.json"
+        self.questions = self.directory / "questions.txt"
+        self.questions.write_text("What is the source?", encoding="utf-8")
+        self.allow_test_key = patch.object(b, "TRUSTED_ANCHOR_KEY_FINGERPRINT", self.fingerprint)
+
+    def generate_key(self, name):
+        path = self.directory / name
+        subprocess.run(
+            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(path)],
+            check=True, capture_output=True,
+        )
+        return path
+
+    def sign(self, raw, key, namespace=b.ANCHOR_SIGNATURE_NAMESPACE):
+        return subprocess.run(
+            ["ssh-keygen", "-Y", "sign", "-n", namespace, "-f", str(key)],
+            input=raw, check=True, capture_output=True,
+        ).stdout
+
+    def write_artifacts(self, raw, signature):
+        self.anchor_file.write_bytes(raw)
+        if signature is None:
+            self.signature_file.unlink(missing_ok=True)
+        else:
+            self.signature_file.write_bytes(signature)
+
+    def run_bootstrap(self, *args):
+        argv = ["bootstrap_alaya999.py", *map(str, args)]
+        with (patch.object(sys, "argv", argv),
               patch.object(sys, "stdout") as stdout,
               patch.object(sys, "stderr", new_callable=io.StringIO) as stderr):
-            result = b.main()
-            output = b"".join(call.args[0] for call in stdout.buffer.write.call_args_list)
-            return result, output, stderr.getvalue()
+            status = b.main()
+        output = b"".join(call.args[0] for call in stdout.buffer.write.call_args_list)
+        return status, output, stderr.getvalue()
 
-    def assert_blocked(self, reason):
-        result, delivered, log = self.run_cli()
-        self.assertEqual(result, 2)
-        self.assertEqual(delivered, b"")
+    def run_signed_cli(self, public_key, *, local=True):
+        args = ["--signed-anchor", public_key, self.signature_file]
+        if local:
+            args.extend(["--anchor-file", self.anchor_file])
+        return self.run_bootstrap(*args)
+
+    def run_pilot(self, public_key):
+        argv = [
+            "pilot_gemini.py", "--model", "gemini-test", "--questions", str(self.questions),
+            "--public-key", str(public_key), "--signature", str(self.signature_file),
+            "--anchor-file", str(self.anchor_file),
+        ]
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = '{"candidates":[]}'
+        with (patch.object(sys, "argv", argv),
+              patch.dict(pilot.os.environ, {"GEMINI_API_KEY": "offline-placeholder"}, clear=True),
+              patch.object(pilot, "build_opener") as opener,
+              patch.object(sys, "stdout", new_callable=io.StringIO) as stdout,
+              patch.object(sys, "stderr", new_callable=io.StringIO) as stderr):
+            opener.return_value.open.return_value = response
+            status = pilot.main()
+        return status, stdout.getvalue(), stderr.getvalue(), opener
+
+    def assert_blocked(self, raw, signature, reason, *, public_key=None):
+        self.write_artifacts(raw, signature)
+        public_key = public_key or self.public_key
+        status, delivered, log = self.run_signed_cli(public_key)
+        self.assertEqual((status, delivered), (2, b""))
         self.assertIn(reason, log)
+        status, output, log, opener = self.run_pilot(public_key)
+        self.assertEqual((status, output), (2, ""))
+        self.assertIn(reason, log)
+        opener.assert_not_called()
 
-    def test_allowed_version_delivers_exact_bytes(self):
-        raw = b'{ "provenance": {"version": "1.0"} }\n'
-        with (patch.object(b, "https_fetch", return_value=raw) as fetch,
-              patch.object(b, "PINNED_ANCHOR_SHA256", b.sha(raw))):
-            self.assertEqual(self.run_cli(), (0, raw, ""))
+    def test_accepts_original_signed_bytes_and_builds_one_gemini_request(self):
+        self.write_artifacts(self.raw, self.signature)
+        with self.allow_test_key:
+            self.assertEqual(self.run_signed_cli(self.public_key), (0, self.raw, ""))
+            status, output, log, opener = self.run_pilot(self.public_key)
+        self.assertEqual((status, log), (0, ""))
+        self.assertEqual(json.loads(output)["response"], {"candidates": []})
+        transport = opener.return_value.open
+        transport.assert_called_once()
+        request = transport.call_args.args[0]
+        self.assertEqual(json.loads(request.data)["contents"][0]["parts"][1]["text"].encode(), self.raw)
+
+    def test_pinned_download_delivers_exact_signed_bytes(self):
+        self.write_artifacts(self.raw, self.signature)
+        with self.allow_test_key, patch.object(b, "https_fetch", return_value=self.raw) as fetch:
+            self.assertEqual(self.run_signed_cli(self.public_key, local=False), (0, self.raw, ""))
         fetch.assert_called_once_with(b.PINNED_ANCHOR_URL, b.LIMITS["anchor"])
 
-    def test_changed_copy_rejected_before_json_parsing(self):
-        with (patch.object(b, "https_fetch", return_value=b"modified"),
-              patch.object(b, "read_json") as parse):
-            self.assert_blocked("SHA-256 mismatch")
-        parse.assert_not_called()
+    def test_rejects_modified_bytes(self):
+        with self.allow_test_key:
+            self.assert_blocked(self.raw + b" ", self.signature, "signature invalid")
 
-    def test_old_version_with_matching_hash_is_rejected(self):
-        raw = b'{"provenance":{"version":"0.9"}}'
-        with (patch.object(b, "https_fetch", return_value=raw),
-              patch.object(b, "PINNED_ANCHOR_SHA256", b.sha(raw))):
-            self.assert_blocked("provenance.version must be 1.0")
+    def test_rejects_missing_signature(self):
+        with self.allow_test_key:
+            self.assert_blocked(self.raw, None, "detached anchor signature is missing")
 
-    def test_invalid_json_with_matching_hash_is_rejected(self):
+    def test_rejects_missing_public_key(self):
+        self.assert_blocked(self.raw, self.signature, "anchor public key is missing",
+                            public_key=self.directory / "missing.pub")
+
+    def test_rejects_invalid_signature(self):
+        with self.allow_test_key:
+            self.assert_blocked(self.raw, b"invalid", "signature invalid")
+
+    def test_rejects_corrupted_signature(self):
+        header, *lines, footer = self.signature.splitlines()
+        blob = bytearray(base64.b64decode(b"".join(lines)))
+        blob[-1] ^= 1
+        corrupted = b"\n".join((header, base64.b64encode(blob), footer, b""))
+        with self.allow_test_key:
+            self.assert_blocked(self.raw, corrupted, "signature invalid")
+
+    def test_rejects_signature_from_another_key(self):
+        signature = self.sign(self.raw, self.generate_key("other"))
+        with self.allow_test_key:
+            self.assert_blocked(self.raw, signature, "signature invalid")
+
+    def test_rejects_replaced_key_even_with_matching_signature_and_official_bytes(self):
+        self.assertEqual(b.TRUSTED_ANCHOR_KEY_FINGERPRINT,
+                         "SHA256:50qdrO82W01RJkDwmnaUQttAdcx419H0XWxu0X7qD7s")
+        self.assert_blocked(self.raw, self.signature, "fingerprint does not match")
+
+    def test_rejects_wrong_signature_namespace(self):
+        signature = self.sign(self.raw, self.signer, "other@example.invalid")
+        with self.allow_test_key:
+            self.assert_blocked(self.raw, signature, "signature invalid")
+
+    def test_valid_signature_does_not_override_hash(self):
+        changed = self.raw + b" "
+        with self.allow_test_key:
+            self.assert_blocked(changed, self.sign(changed, self.signer), "SHA-256 mismatch")
+
+    def test_valid_signature_and_hash_do_not_override_version(self):
+        old = b'{"provenance":{"version":"0.9"}}'
+        with self.allow_test_key, patch.object(b, "PINNED_ANCHOR_SHA256", b.sha(old)):
+            self.assert_blocked(old, self.sign(old, self.signer), "provenance.version must be 1.0")
+
+    def test_invalid_json_with_matching_signature_and_hash_is_rejected(self):
         raw = b'{"provenance":'
-        with (patch.object(b, "https_fetch", return_value=raw),
-              patch.object(b, "PINNED_ANCHOR_SHA256", b.sha(raw))):
-            self.assert_blocked("invalid UTF-8 JSON")
+        with self.allow_test_key, patch.object(b, "PINNED_ANCHOR_SHA256", b.sha(raw)):
+            self.assert_blocked(raw, self.sign(raw, self.signer), "invalid UTF-8 JSON")
 
     def test_failed_download_is_rejected(self):
-        with patch.object(b, "urlopen", side_effect=TimeoutError):
-            self.assert_blocked("source unavailable")
+        self.write_artifacts(self.raw, self.signature)
+        with self.allow_test_key, patch.object(b, "urlopen", side_effect=TimeoutError):
+            status, delivered, log = self.run_signed_cli(self.public_key, local=False)
+        self.assertEqual((status, delivered), (2, b""))
+        self.assertIn("source unavailable", log)
+
+    def test_authenticated_anchor_is_used_for_default_context(self):
+        self.write_artifacts(self.raw, self.signature)
+        context = {"identity": {"name": "Alaya"}}
+        with (patch.object(b, "ANCHOR_PUBLIC_KEY", self.public_key),
+              patch.object(b, "ANCHOR_SIGNATURE", self.signature_file),
+              patch.object(b, "verify_bundle", return_value=context) as bundle,
+              self.allow_test_key,
+              patch.object(sys, "argv", ["bootstrap_alaya999.py", "--anchor-file", str(self.anchor_file)]),
+              patch.object(sys, "stdout", new_callable=io.StringIO) as stdout):
+            self.assertEqual(b.main(), 0)
+        bundle.assert_called_once_with(authenticated_anchor=self.raw)
+        self.assertEqual(json.loads(stdout.getvalue()), context)
+
+    def test_history_audit_emits_only_event_metadata(self):
+        context = {"event_sequence": 5, "event_head_sha256": "f" * 64, "identity": {"name": "Alaya"}}
+        with (patch.object(b, "verify_bundle", return_value=context),
+              patch.object(b, "verify_signed_anchor") as signed,
+              patch.object(sys, "argv", ["bootstrap_alaya999.py", "--audit-public-history"]),
+              patch.object(sys, "stdout", new_callable=io.StringIO) as stdout):
+            self.assertEqual(b.main(), 0)
+        signed.assert_not_called()
+        self.assertEqual(json.loads(stdout.getvalue()), {"event_sequence": 5, "event_head_sha256": "f" * 64})
+
+    def test_legacy_anchor_flag_and_default_context_cannot_bypass_signature_check(self):
+        with (patch.object(b, "ANCHOR_PUBLIC_KEY", self.public_key),
+              patch.object(b, "ANCHOR_SIGNATURE", self.signature_file),
+              patch.object(b, "verify_bundle") as bundle, self.allow_test_key):
+            for flags in ([], ["--pinned-anchor"]):
+                with self.subTest(flags=flags):
+                    status, delivered, log = self.run_bootstrap(*flags)
+                    self.assertEqual((status, delivered), (2, b""))
+                    self.assertIn("detached anchor signature is missing", log)
+        bundle.assert_not_called()
 
 
 if __name__ == "__main__":

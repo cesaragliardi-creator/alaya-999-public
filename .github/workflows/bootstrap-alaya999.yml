@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/bootstrap_alaya999.py'
+      - 'scripts/pilot_gemini.py'
       - 'tests/test_bootstrap_alaya999.py'
       - '.github/workflows/bootstrap-alaya999.yml'
   workflow_dispatch:
@@ -19,30 +20,29 @@ jobs:
     steps:
       - name: Check out public source
         uses: actions/checkout@v4
-      - name: Test synthetic cross-run history and refusal on tampering
+      - name: Test bootstrap, anchor authentication, and Gemini handoff offline
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: python3 -m unittest discover -s tests -p 'test_bootstrap_alaya999.py' -v
-      - name: Load real current public memory from the independent state branch
+      - name: Audit the public history and record only its event head
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           mkdir -p dist
-          python3 scripts/bootstrap_alaya999.py --format json > dist/alaya-bootstrap-verified.json
+          python3 scripts/bootstrap_alaya999.py --audit-public-history > dist/alaya-history-audit.json
           python3 - <<'PY'
           import json
-          with open("dist/alaya-bootstrap-verified.json", encoding="utf-8") as f:
+          with open("dist/alaya-history-audit.json", encoding="utf-8") as f:
               bundle = json.load(f)
-          assert bundle["status"] == "verified"
-          assert bundle["identity"]["identity_name"] == "Alaya"
-          assert bundle["identity"]["principles"]
-          print("Real public profile verified, event:", bundle["event_sequence"])
+          assert bundle["event_sequence"] > 0
+          assert len(bundle["event_head_sha256"]) == 64
+          print("Public history event:", bundle["event_sequence"])
           PY
       - name: Retain publicly reproducible proof packet
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: alaya999-cross-model-verified-bootstrap-${{ github.run_number }}
-          path: dist/alaya-bootstrap-verified.json
+          name: alaya999-public-history-audit-${{ github.run_number }}
+          path: dist/alaya-history-audit.json
           retention-days: 30
           if-no-files-found: error

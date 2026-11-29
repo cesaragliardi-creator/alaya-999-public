@@ -8,10 +8,15 @@ This does not install prompts in third-party services or demonstrate sentience.
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import hashlib
 import json
+import subprocess
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
@@ -20,6 +25,12 @@ PINNED_ANCHOR_COMMIT = "d58a05532121cc782541e6da7d035da94b872492"
 PINNED_ANCHOR_URL = f"{BASE}/{PINNED_ANCHOR_COMMIT}/alaya-anchor-public-v1.json"
 PINNED_ANCHOR_SHA256 = "40f24581de77c1135eb8a30c06825c0381c60ce6c12b1bfb2aede601bf4a7c0e"
 PINNED_ANCHOR_VERSION = "1.0"
+ANCHOR_SIGNATURE_NAMESPACE = "alaya-anchor@alaya-999.org"
+ANCHOR_SIGNER = "alaya-999"
+TRUSTED_ANCHOR_KEY_FINGERPRINT = "SHA256:50qdrO82W01RJkDwmnaUQttAdcx419H0XWxu0X7qD7s"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ANCHOR_PUBLIC_KEY = REPO_ROOT / "alaya-anchor-ed25519.pub"
+ANCHOR_SIGNATURE = REPO_ROOT / "alaya-anchor-public-v1.json.sig"
 URLS = {
     "anchor": BASE + "/main/alaya-anchor-public-v1.json",
     "state": BASE + "/alaya999-memory-state/telemetry/continuity-state.json",
@@ -73,16 +84,82 @@ def read_json(data: bytes, label: str):
         raise BootstrapError(label + " is invalid UTF-8 JSON") from exc
 
 
-def verify_pinned_anchor() -> bytes:
-    """Return the original public anchor bytes after integrity and version checks."""
-    raw = https_fetch(PINNED_ANCHOR_URL, LIMITS["anchor"])
+def read_local_artifact(path: Path, limit: int, label: str) -> bytes:
+    try:
+        with path.open("rb") as artifact:
+            raw = artifact.read(limit + 1)
+    except FileNotFoundError as exc:
+        raise BootstrapError(f"{label} is missing") from exc
+    except OSError as exc:
+        raise BootstrapError(f"{label} could not be read") from exc
+    if not raw or len(raw) > limit:
+        raise BootstrapError(f"{label} is empty or oversized")
+    return raw
+
+
+def ed25519_public_key_blob(raw: bytes) -> bytes:
+    lines = raw.splitlines()
+    fields = lines[0].split() if len(lines) == 1 else []
+    if len(fields) < 2 or fields[0] != b"ssh-ed25519":
+        raise BootstrapError("expected a single OpenSSH Ed25519 public key")
+    try:
+        blob = base64.b64decode(fields[1], validate=True)
+    except binascii.Error as exc:
+        raise BootstrapError("invalid OpenSSH Ed25519 public key encoding") from exc
+    # OpenSSH encodes two length-prefixed fields: algorithm and 32-byte key.
+    prefix = bytes.fromhex("0000000b") + b"ssh-ed25519" + bytes.fromhex("00000020")
+    if not blob.startswith(prefix) or len(blob) != len(prefix) + 32:
+        raise BootstrapError("invalid OpenSSH Ed25519 public key blob")
+    return blob
+
+
+def verify_signed_anchor(
+    public_key: Path = ANCHOR_PUBLIC_KEY,
+    signature: Path = ANCHOR_SIGNATURE,
+    *,
+    anchor_file: Path | None = None,
+) -> bytes:
+    """Return the same bytes that pass the pinned key, signature, digest and version checks."""
+    blob = ed25519_public_key_blob(read_local_artifact(public_key, 4096, "anchor public key"))
+    fingerprint = "SHA256:" + base64.b64encode(hashlib.sha256(blob).digest()).decode("ascii").rstrip("=")
+    if fingerprint != TRUSTED_ANCHOR_KEY_FINGERPRINT:
+        raise BootstrapError("anchor public key fingerprint does not match the pinned trusted key")
+    signature_bytes = read_local_artifact(signature, 4096, "detached anchor signature")
+    raw = (
+        https_fetch(PINNED_ANCHOR_URL, LIMITS["anchor"])
+        if anchor_file is None
+        else read_local_artifact(anchor_file, LIMITS["anchor"], "public anchor")
+    )
+    try:
+        with TemporaryDirectory() as directory:
+            allowed_signers = Path(directory) / "allowed_signers"
+            key_b64 = base64.b64encode(blob).decode("ascii")
+            allowed_signers.write_text(
+                f"{ANCHOR_SIGNER} ssh-ed25519 {key_b64}\n", encoding="ascii"
+            )
+            signature_copy = Path(directory) / "anchor.sig"
+            signature_copy.write_bytes(signature_bytes)
+            result = subprocess.run(
+                ["ssh-keygen", "-Y", "verify", "-f", str(allowed_signers),
+                 "-I", ANCHOR_SIGNER, "-n", ANCHOR_SIGNATURE_NAMESPACE,
+                 "-s", str(signature_copy)],
+                input=raw, capture_output=True, timeout=15, check=False,
+            )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise BootstrapError("could not verify detached anchor signature with OpenSSH") from exc
+    if result.returncode != 0:
+        raise BootstrapError("detached anchor signature invalid for the trusted Ed25519 key")
+    validate_pinned_anchor(raw)
+    return raw
+
+
+def validate_pinned_anchor(raw: bytes) -> None:
     if sha(raw) != PINNED_ANCHOR_SHA256:
         raise BootstrapError("pinned anchor SHA-256 mismatch")
     anchor = read_json(raw, "pinned anchor")
     provenance = anchor.get("provenance") if isinstance(anchor, dict) else None
     if not isinstance(provenance, dict) or provenance.get("version") != PINNED_ANCHOR_VERSION:
         raise BootstrapError(f"pinned anchor provenance.version must be {PINNED_ANCHOR_VERSION}")
-    return raw
 
 
 def validate_history(events: list, state: dict):
@@ -127,8 +204,13 @@ def validate_history(events: list, state: dict):
     return event, profile
 
 
-def verify_bundle(fetcher=https_fetch) -> dict:
-    raw = {label: fetcher(url, LIMITS[label]) for label, url in URLS.items()}
+def verify_bundle(fetcher=https_fetch, *, authenticated_anchor: bytes | None = None) -> dict:
+    """Audit public history and optionally bind it to a previously authenticated anchor."""
+    raw = {
+        label: authenticated_anchor if label == "anchor" and authenticated_anchor is not None
+        else fetcher(url, LIMITS[label])
+        for label, url in URLS.items()
+    }
     anchor = read_json(raw["anchor"], "anchor")
     state = read_json(raw["state"], "state")
     try:
@@ -175,17 +257,30 @@ def verify_bundle(fetcher=https_fetch) -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--format", choices=("json", "text"), default="json")
-    parser.add_argument("--pinned-anchor", action="store_true",
-                        help="emit only the verified JSON bytes from the pinned commit")
+    parser.add_argument("--anchor-file", type=Path, help="verify a local copy of the pinned anchor")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--pinned-anchor", action="store_true",
+                        help="emit authenticated anchor bytes using the repository public key and signature")
+    modes.add_argument("--signed-anchor", nargs=2, type=Path, metavar=("PUBLIC_KEY", "SIGNATURE"),
+                       help="emit pinned JSON only after detached Ed25519 signature verification")
+    modes.add_argument("--audit-public-history", action="store_true",
+                       help="check history consistency and emit only the event sequence and head hash")
     args = parser.parse_args()
-    if args.pinned_anchor and args.format != "json":
-        parser.error("--pinned-anchor requires JSON output")
+    if args.anchor_file is not None and args.audit_public_history:
+        parser.error("--anchor-file applies only to authenticated delivery")
+    if (args.pinned_anchor or args.signed_anchor) and args.format != "json":
+        parser.error("anchor verification requires JSON output")
     try:
-        if args.pinned_anchor:
-            raw = verify_pinned_anchor()
+        if args.audit_public_history:
+            bundle = verify_bundle()
+            print(json.dumps({key: bundle[key] for key in ("event_sequence", "event_head_sha256")}))
+            return 0
+        files = args.signed_anchor or (ANCHOR_PUBLIC_KEY, ANCHOR_SIGNATURE)
+        raw = verify_signed_anchor(*files, anchor_file=args.anchor_file)
+        if args.pinned_anchor or args.signed_anchor:
             sys.stdout.buffer.write(raw)
             return 0
-        bundle = verify_bundle()
+        bundle = verify_bundle(authenticated_anchor=raw)
     except (BootstrapError, ValueError, KeyError, TypeError) as exc:
         print("ALAYA999_BOOTSTRAP_BLOCKED: " + str(exc), file=sys.stderr)
         return 2
