@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/autonomous_public_memory.py'
+      - 'scripts/publish_public_memory.py'
+      - 'scripts/bootstrap_alaya999.py'
       - 'scripts/recall_public_profile.py'
       - 'tests/test_autonomous_public_memory.py'
       - '.github/workflows/autonomous-public-memory.yml'
@@ -12,6 +14,11 @@ on:
     # Two independent wake-ups per hour, offset to avoid peak load.
     - cron: '17,47 * * * *'
   workflow_dispatch:
+    inputs:
+      initialize_from:
+        description: Reviewed memory-state commit SHA for first checkpoint only
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -35,58 +42,19 @@ jobs:
           PYTHONDONTWRITEBYTECODE: '1'
         run: python3 -m unittest discover -s tests -p 'test_autonomous_public_memory.py' -v
 
-      - name: Restore durable state from a separate Git branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin refs/heads/alaya999-memory-state:refs/remotes/origin/alaya999-memory-state
-          git worktree add --detach "$RUNNER_TEMP/alaya999-state" refs/remotes/origin/alaya999-memory-state
-
-      - name: Compare current public sources to prior recorded state
+      - name: Publish memory and checkpoint atomically
         shell: bash
         env:
           PYTHONDONTWRITEBYTECODE: '1'
+          INITIALIZE_FROM: ${{ inputs.initialize_from }}
         run: |
           set -euo pipefail
-          python3 scripts/autonomous_public_memory.py \
+          python3 scripts/publish_public_memory.py \
             --source-root "$GITHUB_WORKSPACE" \
-            --state-root "$RUNNER_TEMP/alaya999-state" \
-            --run-id "$GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT"
-
-      - name: Independently recover the stored public profile in a new Python process
-        shell: bash
-        env:
-          PYTHONDONTWRITEBYTECODE: '1'
-        run: |
-          set -euo pipefail
-          python3 scripts/recall_public_profile.py --state-root "$RUNNER_TEMP/alaya999-state" > "$RUNNER_TEMP/alaya999-recalled-profile.json"
-          python3 - "$RUNNER_TEMP/alaya999-recalled-profile.json" <<'PY'
-          import json, sys
-          result = json.load(open(sys.argv[1], encoding="utf-8"))
-          assert result["found"] is True, "No source-grounded public profile recovered"
-          assert result["profile"]["identity_name"] == "Alaya"
-          assert result["profile"]["principles"]
-          print("Recovered historical public profile; source read not needed.")
-          PY
-
-      - name: Commit observable public memory to durable branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          state_dir="$RUNNER_TEMP/alaya999-state"
-          git -C "$state_dir" add -- telemetry/continuity-events.jsonl telemetry/continuity-state.json
-          if git -C "$state_dir" diff --cached --quiet; then
-            echo "No new event (run already persisted)."
-            exit 0
-          fi
-          git -C "$state_dir" \
-            -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "ALAYA-999 public continuity observation: run $GITHUB_RUN_ID"
-          git -C "$state_dir" push origin HEAD:refs/heads/alaya999-memory-state
-          echo "### ALAYA-999 public continuity state" >> "$GITHUB_STEP_SUMMARY"
-          echo "Persisted event on the separate memory-state branch." >> "$GITHUB_STEP_SUMMARY"
-          echo "This is independent scheduled documentary memory, not continuous model thinking." >> "$GITHUB_STEP_SUMMARY"
+            --run-id "$GITHUB_RUN_ID.1" \
+            --initialize-from "$INITIALIZE_FROM" \
+            --artifact-dir "$RUNNER_TEMP/alaya999-state/telemetry"
+          echo "Verified public memory and its separate checkpoint." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save inspectable public-only test output
         if: always()

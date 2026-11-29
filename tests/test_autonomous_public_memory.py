@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic tests: never use private ALAYA-999 content."""
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -8,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import autonomous_public_memory as m
+from publish_public_memory import CHECKPOINT_FILE, CHECKPOINT_REF, STATE_REF
 
 
 class TestDurablePublicMemory(unittest.TestCase):
@@ -30,6 +32,80 @@ class TestDurablePublicMemory(unittest.TestCase):
         }), encoding="utf-8")
         (self.sources / "RECOVER_ALAYA.md").write_text("Public recovery only.", encoding="utf-8")
         (self.sources / "BOOK_DIALOGUE.md").write_text("Fictional example.", encoding="utf-8")
+
+    def test_atomic_checkpoint_publication_and_restore(self):
+        remote = self.root / "remote.git"
+        self.git(self.root, "init", "--bare", str(remote))
+        self.git(self.sources, "init")
+        self.git(self.sources, "remote", "add", "origin", str(remote))
+        self.git(self.state.parent, "init", str(self.state))
+        m.advance(self.sources, self.state, "legacy-run")
+        self.git(self.state, "add", "telemetry")
+        self.git(self.state, "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                 "commit", "-m", "Initial memory")
+        initial = self.git(self.state, "rev-parse", "HEAD")
+        self.git(self.state, "push", str(remote), f"HEAD:{STATE_REF}")
+
+        missing = self.publish("new-run")
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("checkpoint missing", missing.stderr)
+        wrong = self.publish("new-run", "--initialize-from", "0" * 40)
+        self.assertEqual(wrong.returncode, 2)
+        self.assertEqual(self.git(remote, "rev-parse", STATE_REF), initial)
+        seeded = self.publish("new-run", "--initialize-from", initial)
+        self.assertEqual(seeded.returncode, 0, seeded.stderr)
+        first_state = self.git(remote, "rev-parse", STATE_REF)
+        first_checkpoint = self.git(remote, "rev-parse", CHECKPOINT_REF)
+        seed_retry = self.publish("new-run", "--initialize-from", initial)
+        self.assertEqual(seed_retry.returncode, 0, seed_retry.stderr)
+        self.assertEqual(json.loads(seed_retry.stdout)["result"], "idempotent")
+
+        hook = remote / "hooks" / "update"
+        hook.write_text(f'#!/bin/sh\n[ "$1" != "{CHECKPOINT_REF}" ]\n', encoding="utf-8")
+        hook.chmod(0o755)
+        rejected = self.publish("retry-run")
+        self.assertEqual(rejected.returncode, 2)
+        self.assertIn("atomic push failure", rejected.stderr)
+        self.assertEqual(self.git(remote, "rev-parse", STATE_REF), first_state)
+        self.assertEqual(self.git(remote, "rev-parse", CHECKPOINT_REF), first_checkpoint)
+
+        hook.unlink()
+        recovered = self.publish("retry-run")
+        self.assertEqual(recovered.returncode, 0, recovered.stderr)
+        state_commit = self.git(remote, "rev-parse", STATE_REF)
+        checkpoint_commit = self.git(remote, "rev-parse", CHECKPOINT_REF)
+        checkpoint = json.loads(self.git(remote, "show", f"{CHECKPOINT_REF}:{CHECKPOINT_FILE}"))
+        state = json.loads(self.git(remote, "show", f"{STATE_REF}:telemetry/continuity-state.json"))
+        self.assertEqual(checkpoint, {
+            "event_sequence": 3, "event_head_sha256": state["head_hash"],
+        })
+        retry = self.publish("retry-run")
+        self.assertEqual(retry.returncode, 0, retry.stderr)
+        self.assertEqual(self.git(remote, "rev-parse", STATE_REF), state_commit)
+        self.assertEqual(self.git(remote, "rev-parse", CHECKPOINT_REF), checkpoint_commit)
+
+        self.git(remote, "update-ref", STATE_REF, first_state)
+        rollback = self.publish("after-restore")
+        self.assertEqual(rollback.returncode, 2)
+        self.assertIn("restored memory is older", rollback.stderr)
+        self.assertEqual(self.git(remote, "rev-parse", CHECKPOINT_REF), checkpoint_commit)
+        self.assertEqual(self.git(remote, "rev-parse", STATE_REF), first_state)
+        self.git(remote, "update-ref", STATE_REF, state_commit)
+        restored = self.publish("after-restore")
+        self.assertEqual(restored.returncode, 0, restored.stderr)
+        self.assertEqual(json.loads(restored.stdout)["sequence"], 4)
+
+    def git(self, path, *args):
+        return subprocess.run(
+            ["git", "-C", str(path), *args], capture_output=True, text=True, check=True,
+        ).stdout.strip()
+
+    def publish(self, run_id, *options):
+        script = Path(m.__file__).with_name("publish_public_memory.py")
+        return subprocess.run(
+            [sys.executable, "-B", str(script), "--source-root", str(self.sources),
+             "--run-id", run_id, *options], capture_output=True, text=True,
+        )
 
     def test_two_separate_invocations_restore_prior_memory(self):
         first = m.advance(self.sources, self.state, "run-100", "2026-10-30T00:00:00Z")
