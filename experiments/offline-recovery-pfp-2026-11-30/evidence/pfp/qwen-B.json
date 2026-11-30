@@ -1,0 +1,11 @@
+{
+  "timestamp_utc": "2026-11-30T09:09:12.033155+00:00",
+  "runtime_version": "0.3.38",
+  "model": "Qwen2.5-0.5B-Instruct Q4_K_M",
+  "finish_reason": "stop",
+  "seed": 9991130,
+  "temperature": 0,
+  "max_tokens": 360,
+  "n_ctx": 2048,
+  "n_threads": 4
+}

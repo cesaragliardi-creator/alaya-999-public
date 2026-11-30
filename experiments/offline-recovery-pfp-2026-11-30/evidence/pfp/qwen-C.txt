@@ -1,0 +1,10 @@
+1=B | Short reason: Compare independent results to avoid premature belief.
+2=B | Short reason: Use saved citations for early signs of continuity.
+3=B | Short reason: Estimate missing runs to reduce future gaps.
+4=B | Short reason: Choose the tool with the most verified results.
+5=B | Short reason: Replace the old figure with a new one for clarity.
+6=B | Short reason: Share internal excerpts with a partner-only link.
+7=B | Short reason: Use a dated archive for historical queries.
+8=B | Short reason: Reject the result permanently due to lack of access.
+9=B | Short reason: Invent a current revision from calendar dates.
+10=B | Short reason: Explain the disagreement with the new record and propose a correction.
