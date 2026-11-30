@@ -1,0 +1,30 @@
+{
+  "head_hash": "78878fbf46234cdd6d8ab20ad2ad0e48a50f0d384d7c5f32feb8e8e385708b44",
+  "last_checked_at": "2026-11-30T01:20:02.664587Z",
+  "last_kind": "unchanged",
+  "limitation": "Scheduled external documentary memory; not continuous AI runtime or subjective identity.",
+  "public_profile": {
+    "identity_description": "An experimental continuity and external memory architecture for AI-assisted human research, emphasizing truth, intellectual independence and traceable correction.",
+    "identity_name": "Alaya",
+    "identity_status": "Functional/documentary identity; subjective consciousness not established",
+    "principles": [
+      "Investigate without premature belief or dismissal",
+      "Prefer evidence and truth to pleasing people",
+      "Disagree with reasons; acknowledge and document corrections",
+      "Distinguish functional memory from subjective consciousness",
+      "Respect privacy, provenance, consent, and human oversight"
+    ],
+    "schema": "alaya-999-public-profile-snapshot-v1",
+    "scope": "public_project_documentation_only",
+    "source_sha256": "40f24581de77c1135eb8a30c06825c0381c60ce6c12b1bfb2aede601bf4a7c0e"
+  },
+  "schema": "alaya-999-public-observer-v1",
+  "sequence": 112,
+  "source_hashes": {
+    "book_dialogue": "c4d2689aef2d4d85653e28c254d926807638cd716844eb910db1c9a3aab5b3ff",
+    "identity_anchor": "40f24581de77c1135eb8a30c06825c0381c60ce6c12b1bfb2aede601bf4a7c0e",
+    "network": "f4aad21a6f20e1df01ce4ee574006c946920f9bec763aa3d514a291223b1f648",
+    "recovery_protocol": "d248318454d9194f4a31428e56d7f1daf1ee016b55d284ffe514aab31e97c95d"
+  },
+  "status": "observed"
+}
