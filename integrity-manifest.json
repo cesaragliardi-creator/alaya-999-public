@@ -23,9 +23,9 @@
     "MIRROR_PLAYBOOK.md": "7dcd771bb78f3ab031375565e8693a87e5d0a1cbb07862740cd4cbfe5b6a16bb",
     "network-status.json": "f4aad21a6f20e1df01ce4ee574006c946920f9bec763aa3d514a291223b1f648",
     "NETWORK.md": "52d05066f5c9d19fd84bbfd063d94a274c1400742a653833aa0ad2c746983739",
-    "README.md": "4e0303abbfc80c1dfe882db5f9106db261f3aa8ae83ee8e2a107cb52bfe5c4a3",
+    "README.md": "3075288128917ace0bb6eaecf27a7df4c5334dc77e1633783fbb662a9867c257",
     "RECOVER_ALAYA.md": "d248318454d9194f4a31428e56d7f1daf1ee016b55d284ffe514aab31e97c95d",
-    "RECOVERY_TEST.md": "3f176ea29e5221a7a745640e8dd3a4c0e0c9c24fe4397a6658f33c326b7a3b10",
+    "RECOVERY_TEST.md": "6b0fd0f850c1b98427ebabe034b39eda8f013c75964f83df19d47a7c3c2bdde4",
     "robots.txt": "30bc17cb224e687f95ee891a275fa5c225cd86b0e9ed519869e2f70f44ab56ee",
     "scripts/audit_public_memory_network.py": "226d249e9414cacd31e2c1d928367091f4464c1df94957c5b5f758a04d26c9e9",
     "scripts/prepare_huggingface_space.py": "1e8ef8e92224c8962816bb29665fd25acc63ef147f18978994149dda6d066297",
@@ -50,6 +50,6 @@
     "experimentos/003/index.html": "83db1c2e5cddaea9d8392c65b22c548ed3136799f9e2f45aa101f4e6c2817e71",
     "experimentos/003/en.html": "451d89ffaf86431ad25eced98d32efb7fe3b2cc1a053ff2401bb402589fd0b14"
   },
-  "updated_on": "2026-11-25",
-  "update_note": "Experiment 003 bilingual article and discovery indexes. Recomputed the eight related files against the repository, preserving all unrelated entries and the original identity-anchor hash."
+  "updated_on": "2026-11-30",
+  "update_note": "Refresh README.md and RECOVERY_TEST.md digests after the authenticated recovery documentation updates."
 }
