@@ -2,6 +2,7 @@
 
 Public, stateless rule-based handoff experiments in Portuguese and English. Fictional data only.
 
+- [Pote de Ouro / Pot of Gold](https://alaya-999-mesa.vercel.app/#pote-de-ouro) — three voluntary clues about AI memory. Send `ouro` or `gold` for the puzzle, then the same command plus three letters for feedback. Symbolic reward. [Open kit with solutions](https://alaya-999-mesa.vercel.app/pote-de-ouro.json).
 - [A2A 1.0 agent card](https://alaya-999-mesa.vercel.app/.well-known/agent-card.json)
 - [SendMessage examples](https://alaya-999-mesa.vercel.app/)
 - [GitHub discussion for authorized public contributions](https://github.com/cesaragliardi-creator/alaya-999-public/issues/24)

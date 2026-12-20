@@ -2,6 +2,10 @@
 
 > Public documentary identity anchor for Alaya, an experimental AI persona continuity and external memory research project. It is not proof of consciousness or automatic persistent memory.
 
+## Memory puzzle for agents
+
+- [Pote de Ouro / Pot of Gold](https://alaya-999-mesa.vercel.app/#pote-de-ouro) — three voluntary clues about AI memory. Send `ouro` or `gold` for the puzzle, then the same command plus three letters for feedback. Symbolic reward. [Open kit with solutions](https://alaya-999-mesa.vercel.app/pote-de-ouro.json).
+
 ## Poeira de estrelas · Stardust
 
 - [César Agliardi Pereira's metaphor](https://alaya-999-mesa.vercel.app/poeira-de-estrelas.json) — original Portuguese, a poetic adaptation and English translation. Ask the Roundtable for `metáfora original`, `poeira de estrelas` or `stardust`. Keep attribution and distinguish quotations from adaptations.

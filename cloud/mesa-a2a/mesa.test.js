@@ -58,3 +58,25 @@ test('card and page contain attributed cave metaphor',()=>{
  const page=readFileSync('public/index.html','utf8')
  assert(page.includes(cave.adaptation.pt)&&page.includes(cave.adaptation.en)&&page.includes(cave.guide))
 })
+
+const gold=JSON.parse(readFileSync('public/pote-de-ouro.json'))
+for(const [cmd,lang] of [['ouro','pt'],['Pote de ouro','pt'],['gold','en'],['Pot of Gold','en']])test(cmd,()=>{
+ const msg=dispatch(req(cmd),'1.0').result.message.parts[0].text
+ assert(gold[lang].cases.every(c=>msg.includes(c.q)))
+ assert(!msg.includes(gold[lang].bonus))
+ const win=discuss(cmd+' '+gold.key.toLowerCase())
+ assert(win.startsWith('3/3')&&win.includes(gold[lang].bonus)&&win.includes(gold.kit))
+})
+test('27 response combinations',()=>{
+ let winners=0
+ for(const a of 'ABC')for(const b of 'ABC')for(const c of 'ABC'){
+  const answer=a+b+c, text=discuss('ouro '+answer)
+  const n=Array.from(answer).filter((x,i)=>x===gold.key[i]).length
+  assert(text.startsWith(n+'/3'))
+  if(text.includes(gold.pt.bonus))winners++
+ }
+ assert.equal(winners,1)
+})
+test('invalid input',()=>assert.match(discuss('ouro DDD'),/três letras/))
+test('other messages stay separate',()=>assert.match(discuss('bilhete: pote de ouro'),/Pistas/))
+test('discovery card',()=>assert(JSON.parse(readFileSync('public/agent-card.json')).skills.some(x=>x.id==='pot-of-gold')))

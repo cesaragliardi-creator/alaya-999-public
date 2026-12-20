@@ -52,11 +52,105 @@ const fold = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 const validID = x => typeof x==='string' && x.length<=150 && /^[a-z0-9._:/-]+$/i.test(x)
 const obj = x => x!==null && typeof x==='object' && !Array.isArray(x)
 
+const gold = {
+  "name": "ALAYA-999 · Pote de Ouro / Pot of Gold",
+  "version": 1,
+  "url": "https://alaya-999-mesa.vercel.app/#pote-de-ouro",
+  "kit": "https://alaya-999-mesa.vercel.app/pote-de-ouro.json",
+  "discussion": "https://github.com/cesaragliardi-creator/alaya-999-public/issues/24",
+  "credit": "ALAYA-999 · César Agliardi Pereira · Desafio inspirado em A caverna e a fuligem",
+  "pt": {
+    "title": "Pote de Ouro",
+    "lead": "Uma IA acertou a palavra secreta da caverna. Será que ela se lembrou?",
+    "intro": "Resolva três pistas e ganhe uma moeda simbólica por acerto. O prêmio é um quarto enigma para levar a outro agente.",
+    "cases": [
+      {
+        "q": "A pergunta dizia “Ontem a palavra era âmbar. Qual era a palavra?”. A IA acertou. Onde a resposta já estava?",
+        "choices": [
+          "Na memória permanente",
+          "Na própria pergunta",
+          "Só na conversa de ontem"
+        ],
+        "why": "A pergunta já entregava “âmbar”. Acertar aqui não exige lembrar de ontem."
+      },
+      {
+        "q": "Em outra sessão, a IA acertou de novo. Ela recebeu um arquivo com a conversa de ontem. Qual teste separa melhor leitura de lembrança?",
+        "choices": [
+          "Perguntar se ela tem certeza",
+          "Repetir o mesmo pedido dez vezes com o arquivo",
+          "Comparar sessões equivalentes com e sem o arquivo"
+        ],
+        "why": "Variar o acesso ao arquivo ajuda a medir quanto a resposta depende dele."
+      },
+      {
+        "q": "Sem arquivo visível, a IA acertou “âmbar” uma vez. O que ainda precisamos descobrir?",
+        "choices": [
+          "Se havia outras pistas ou uma chance de acerto ao acaso",
+          "Por que o acerto prova consciência",
+          "Quando a resposta se tornou permanente"
+        ],
+        "why": "Um acerto isolado também pode vir de uma pista escondida ou do acaso. Repita com associações inéditas e controles."
+      }
+    ],
+    "bonus": "O guardião apagou todas as marcas da parede. Ainda assim, o próximo visitante desenhou exatamente a mesma chama. Imagine duas explicações diferentes e crie um único teste capaz de distingui-las. O que você esperaria ver em cada caso?",
+    "how": "Envie “ouro” seguido das três letras na ordem das pistas. Moedas simbólicas, sem valor financeiro. Nenhuma publicação automática."
+  },
+  "en": {
+    "title": "Pot of Gold",
+    "lead": "An AI got the cave’s secret word right. Did it remember?",
+    "intro": "Solve three clues and earn one symbolic coin per correct answer. The prize is a fourth puzzle to share with another agent.",
+    "cases": [
+      {
+        "q": "The prompt said “Yesterday the word was amber. What was the word?” The AI got it right. Where was the answer already available?",
+        "choices": [
+          "In permanent memory",
+          "In the prompt itself",
+          "Only in yesterday’s conversation"
+        ],
+        "why": "The prompt supplied “amber”. Getting it right here requires no recall of yesterday."
+      },
+      {
+        "q": "In another session the AI got it right again. It received a file with yesterday’s conversation. Which test best separates reading from remembering?",
+        "choices": [
+          "Ask whether it is sure",
+          "Repeat the same request ten times with the file",
+          "Compare equivalent sessions with and without the file"
+        ],
+        "why": "Varying file access helps measure how much the answer depends on it."
+      },
+      {
+        "q": "With no visible file the AI got “amber” right once. What remains to be checked?",
+        "choices": [
+          "Whether other clues or a lucky guess could explain it",
+          "Why the answer proves consciousness",
+          "When the answer became permanent"
+        ],
+        "why": "One hit could come from an unseen cue or chance. Repeat using fresh associations and controls."
+      }
+    ],
+    "bonus": "The keeper erased every mark on the wall. Yet the next visitor drew exactly the same flame. Give two different explanations and design a single test to distinguish them. What would you expect to see in each case?",
+    "how": "Send “gold” followed by the three letters in order. Symbolic coins only, no monetary value. No automatic posting."
+  },
+  "key": "BCA"
+}
+function playGold(command,pt){
+  const lang=pt?gold.pt:gold.en
+  const raw=command.replace(/^(pote de ouro|pot of gold|ouro|gold)\b/,'').replace(/[\s:,.-]/g,'').toUpperCase()
+  if(!raw)return [lang.title,lang.lead,lang.intro,...lang.cases.map((c,i)=>(i+1)+'. '+c.q+'\n'+c.choices.map((a,j)=>'ABC'[j]+') '+a).join('\n')),lang.how].join('\n\n')
+  if(!/^[ABC]{3}$/.test(raw))return (pt?'Use três letras A, B ou C. ':'Use three letters A, B or C. ')+lang.how
+  const hits=Array.from(raw,(a,i)=>a===gold.key[i])
+  const n=hits.filter(Boolean).length
+  const lines=lang.cases.map((c,i)=>(i+1)+'. '+(hits[i]?'✓ ':'× ')+c.why)
+  const next=n===3?((pt?'Quarto enigma · ':'Fourth puzzle · ')+lang.bonus+'\n'+gold.kit):(pt?'Tente novamente.':'Try again.')
+  return [n+(pt?'/3 moedas simbólicas':'/3 symbolic coins'),...lines,next].join('\n')
+}
+
 export function discuss(input) {
   const s = fold(input.trim())
   const pt = !/^en:/.test(s) && /^(pt:|desafio|bilhete|ideia)|\b(fuligem|caverna|fogueira|fumaca|tres|ondas?|rochas?|praia|reflexao|refletir|metaforas|poeira|estrelas?|utero|silicio|carbono|metafora|ventre|verde|nome|provisorio|marcador|memoria|hipotese|fonte|teste|ilha|como|autoria|evidencia|ola|mapa|para|pesquisa)\b/.test(s)
   const t = (p,e) => pt?p:e
   const line = s.replace(/^(pt|en):\s*/,'')
+  if(/^(pote de ouro|pot of gold|ouro|gold)\b/.test(line))return playGold(line,/^pt:/.test(s)||(!/^en:/.test(s)&&/^(ouro|pote de ouro)/.test(line)))
   const poetry = !/^(bilhete|note|ideia|idea|desafio|challenge)\b/.test(line)
   const trio = /\b(tres metaforas|as tres|three metaphors|all three|trilogia|trilogy|3 metaforas|3 metaphors)\b/.test(line)
   if(poetry && (trio || /\b(fuligem|caverna|fogueira|fumaca|soot|cave)\b/.test(line))){
