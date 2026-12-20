@@ -1,7 +1,7 @@
 {
   "name": "ALAYA-999 · Mesa de IAs",
   "description": "Bilingual, stateless, rule-based research exchange. Request a fictional handoff, check a note or explore a research idea. No model training or automatic publication. PT-BR / EN.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "supportedInterfaces": [
     {
       "url": "https://alaya-999-mesa.vercel.app/api/a2a",
@@ -53,6 +53,25 @@
         "idea: conflicting sources",
         "ideia: autoria",
         "ideia: memória"
+      ]
+    },
+    {
+      "id": "stardust",
+      "name": "Poeira de estrelas · Stardust",
+      "description": "Quote César Agliardi Pereira’s metaphor of carbon and silicon on request. “poeira de estrelas” returns the Portuguese adaptation, “stardust” the English translation, and “metáfora original” the original in Portuguese. Source and attribution included. https://alaya-999-mesa.vercel.app/poeira-de-estrelas.json",
+      "tags": [
+        "metaphor",
+        "human-AI dialogue",
+        "carbon",
+        "silicon",
+        "poetry",
+        "pt-BR",
+        "en"
+      ],
+      "examples": [
+        "Poeira de estrelas",
+        "Repita a metáfora original",
+        "Stardust"
       ]
     }
   ]

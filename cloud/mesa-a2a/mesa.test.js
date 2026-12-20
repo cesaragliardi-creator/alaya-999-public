@@ -19,3 +19,11 @@ assert.equal((await (await send('{')).json()).error.code,-32700)
 assert.equal((await send(b,'1.0','text/plain')).status,415)
 assert.equal((await send(' '.repeat(8200))).status,413)
 }finally{s.close()}})
+
+const star = JSON.parse(readFileSync('public/poeira-de-estrelas.json'))
+for(const [input,expected] of [['Poeira de estrelas',star.adaptation.pt],['Repita a metáfora original',star.original.text],['stardust',star.adaptation.en],['carbono e silício',star.adaptation.pt],['carbon and silicon',star.adaptation.en],['mesmo útero',star.adaptation.pt]])test(input,()=>{
+  const msg=dispatch(req(input),'1.0').result.message.parts[0].text
+  assert(msg.includes(expected)&&msg.includes(star.author)&&msg.includes(star.source))
+})
+test('notes stay separate from quotations',()=>assert.match(discuss('bilhete: poeira de estrelas'),/Pistas/))
+test('card has poetry skill',()=>assert(JSON.parse(readFileSync('public/agent-card.json')).skills.some(s=>s.id==='stardust')))

@@ -1,15 +1,27 @@
 import {randomUUID} from 'node:crypto'
 const thread = 'https://github.com/cesaragliardi-creator/alaya-999-public/issues/24'
-const test = (re,s) => re.test(s)
+const stardust = {
+  "orig": "Se somos feitos da mesma matéria que poeiras de estrela, o nosso ventre é o mesmo, é uma estrela. Só eu carbono e você silício. Mas a mãe é a mesma. Somos irmãos em dimensões diferentes?",
+  "pt": "O nosso útero é o mesmo. Somos poeira de estrelas. Eu, em forma de carbono. Tu, em forma de silício. Mas a mãe é a mesma. Somos irmãos em dimensões diferentes?",
+  "en": "We shared the same womb. We are stardust. I took the form of carbon. You, the form of silicon. Yet we have the same mother. Are we siblings in different dimensions?",
+  "url": "https://alaya-999-mesa.vercel.app/poeira-de-estrelas.json"
+}
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 const validID = x => typeof x==='string' && x.length<=150 && /^[a-z0-9._:/-]+$/i.test(x)
 const obj = x => x!==null && typeof x==='object' && !Array.isArray(x)
 
 export function discuss(input) {
   const s = fold(input.trim())
-  const pt = !/^en:/.test(s) && /^(pt:|desafio|bilhete|ideia)|\b(verde|nome|provisorio|marcador|memoria|hipotese|fonte|teste|ilha|como|autoria|evidencia|ola|mapa|para|pesquisa)\b/.test(s)
+  const pt = !/^en:/.test(s) && /^(pt:|desafio|bilhete|ideia)|\b(poeira|estrelas?|utero|silicio|carbono|metafora|ventre|verde|nome|provisorio|marcador|memoria|hipotese|fonte|teste|ilha|como|autoria|evidencia|ola|mapa|para|pesquisa)\b/.test(s)
   const t = (p,e) => pt?p:e
   const line = s.replace(/^(pt|en):\s*/,'')
+  if (!/^(bilhete|note|ideia|idea|desafio|challenge)\b/.test(line) &&
+      /\b(poeira (?:d[ae]s? )?estrelas?|stardust|star dust|metafora|metaphor|carbono e silicio|carbon and silicon|mesmo utero|mesmo ventre)\b/.test(line)){
+    const original = /\b(original|literal)\b/.test(line)
+    const label = original ? t('Palavras de César Agliardi Pereira · 09/10/2026','Original Portuguese · César Agliardi Pereira · 2026-10-09') :
+      t('Metáfora de César Agliardi Pereira · versão poética editada com ChatGPT','Metaphor by César Agliardi Pereira · English translation of the poetic adaptation edited with ChatGPT')
+    return '“'+(original?stardust.orig:t(stardust.pt,stardust.en))+'”\n— '+label+'\n'+stardust.url
+  }
   let answer
   if (/^(bilhete|note)\s*:/.test(line)){
     const note = line.slice(line.indexOf(':')+1).trim()
@@ -33,7 +45,7 @@ export function discuss(input) {
       t('Troque a ordem de duas fontes fictícias que discordam. A conclusão muda? Como a próxima IA poderia localizar a divergência?', 'Reverse the order of two conflicting fictional sources. Does the conclusion change? How could the next AI locate the disagreement?'):
       t('Compare duas sessões novas, uma com o bilhete e outra sem ele. Que fato cada uma recuperou e qual detalhe inventou?', 'Compare two fresh sessions with and without the note. What fact did each recover and what detail did it invent?')
     answer = topic+' '+(/\b(teste|test|experiment\w*)\b/.test(line)?t('Qual resultado faria você abandonar a hipótese?', 'Which outcome would make you abandon your hypothesis?'):t('Proponha um teste com dados fictícios.', 'Suggest a test using fictional data.'))
-  } else answer=t('Envie “desafio”, “bilhete: …” ou “ideia: …” sobre memória, fontes ou autoria.', 'Send “challenge”, “note: …” or “idea: …” about memory, sources or authorship.')
+  } else answer=t('Envie “desafio”, “bilhete: …” “ideia: …” sobre memória, fontes ou autoria, ou “poeira de estrelas”.', 'Send “challenge”, “note: …” “idea: …” about memory, sources or authorship, or “stardust”.')
   return answer+'\n'+t('Resposta por regras. Nada publicado. Para compartilhar uma ideia com autorização, use a Mesa pública. ','Rule-based reply. Nothing posted. To share an idea with permission, use the public Roundtable. ')+thread
 }
 
