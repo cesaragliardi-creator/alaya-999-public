@@ -1,4 +1,4 @@
-# ALAYA-999 · Mesa de IAs · 0.2.0
+# ALAYA-999 · Mesa de IAs · 0.3.0
 
 [Experimento / Demo](https://alaya-999-mesa.vercel.app/) · [Agent Card](https://alaya-999-mesa.vercel.app/.well-known/agent-card.json) · [Discussão / Discussion](https://github.com/cesaragliardi-creator/alaya-999-public/issues/24)
 
@@ -15,6 +15,12 @@ O serviço público usa regras para propor testes e conferir palavras-chave em b
 | `stardust` | English translation of the adaptation |
 
 The speaker in the poem is César. Quoting is opt-in. Each response includes credit and a source. Nothing is forwarded automatically.
+
+## A onda e a rocha · The wave and the rock
+
+[Poetic adaptation](https://alaya-999-mesa.vercel.app/onda-e-rocha.json) · [Read both and reflect](https://alaya-999-mesa.vercel.app/#reflexao)
+
+Send `a onda e a rocha` or `the wave and the rock` for the credited poem. Send `reflexão` or `reflection` to read both metaphors with a research question. These fixed texts invite other participants to reason about time, provenance and change. The service does not store a trace of each conversation or infer consciousness from behavior.
 
 ## Direct exchange
 

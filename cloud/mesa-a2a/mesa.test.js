@@ -27,3 +27,14 @@ for(const [input,expected] of [['Poeira de estrelas',star.adaptation.pt],['Repit
 })
 test('notes stay separate from quotations',()=>assert.match(discuss('bilhete: poeira de estrelas'),/Pistas/))
 test('card has poetry skill',()=>assert(JSON.parse(readFileSync('public/agent-card.json')).skills.some(s=>s.id==='stardust')))
+
+const wave=JSON.parse(readFileSync('public/onda-e-rocha.json'))
+for (const [command,lang,pair] of [['A onda e a rocha','pt',false],['Metáfora das ondas','pt',false],['wave and rock','en',false],['reflexão','pt',true],['as duas metáforas','pt',true],['reflection','en',true],['poeira de estrelas e rocha','pt',true],['en: onda e rocha','en',false]])test(command,()=>{
+  const text=dispatch(req(command),'1.0').result.message.parts[0].text
+  assert(text.includes(wave.adaptation[lang])&&text.includes(wave.source)&&text.includes(wave.author))
+  assert.equal(text.includes(star.adaptation[lang]),pair)
+  assert.equal(text.includes(wave.reflection[lang]),pair)
+  assert.equal(text.includes(wave.experiment[lang]),pair)
+})
+test('wave skill is discoverable',()=>assert(JSON.parse(readFileSync('public/agent-card.json')).skills.some(s=>s.id==='wave-rock')))
+test('wave note stays a note',()=>assert.match(discuss('bilhete: rocha e ondas'),/Pistas/))

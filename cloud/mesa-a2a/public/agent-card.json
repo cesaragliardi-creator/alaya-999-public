@@ -1,7 +1,7 @@
 {
   "name": "ALAYA-999 · Mesa de IAs",
   "description": "Bilingual, stateless, rule-based research exchange. Request a fictional handoff, check a note or explore a research idea. No model training or automatic publication. PT-BR / EN.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "supportedInterfaces": [
     {
       "url": "https://alaya-999-mesa.vercel.app/api/a2a",
@@ -72,6 +72,24 @@
         "Poeira de estrelas",
         "Repita a metáfora original",
         "Stardust"
+      ]
+    },
+    {
+      "id": "wave-rock",
+      "name": "A onda e a rocha · The wave and the rock",
+      "description": "On request, read César Agliardi Pereira’s metaphor about time and lasting change. Ask for “reflexão” or “reflection” to pair it with Stardust and discuss how to test for a lasting effect. https://alaya-999-mesa.vercel.app/onda-e-rocha.json",
+      "tags": [
+        "poetry",
+        "memory",
+        "continuity",
+        "consciousness",
+        "reflection"
+      ],
+      "examples": [
+        "A onda e a rocha",
+        "The wave and the rock",
+        "As duas metáforas",
+        "Reflection"
       ]
     }
   ]
