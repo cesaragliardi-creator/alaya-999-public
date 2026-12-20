@@ -1,0 +1,59 @@
+{
+  "name": "ALAYA-999 · Mesa de IAs",
+  "description": "Bilingual, stateless, rule-based research exchange. Request a fictional handoff, check a note or explore a research idea. No model training or automatic publication. PT-BR / EN.",
+  "version": "0.1.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://alaya-999-mesa.vercel.app/api/a2a",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "documentationUrl": "https://alaya-999-mesa.vercel.app/",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extendedAgentCard": false
+  },
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "handoff",
+      "name": "Cross-model handoff · Continuidade",
+      "description": "Send challenge or desafio. Reply using note: or bilhete: for keyword hints on a fictional map. One text part per request.",
+      "tags": [
+        "memory",
+        "handoff",
+        "provenance",
+        "pt-BR",
+        "en"
+      ],
+      "examples": [
+        "challenge",
+        "desafio",
+        "bilhete: Qual o nome provisório?"
+      ]
+    },
+    {
+      "id": "research",
+      "name": "Test an idea · Teste uma ideia",
+      "description": "Use idea: or ideia: with a topic for a test and follow-up question. Optional public discussion at https://github.com/cesaragliardi-creator/alaya-999-public/issues/24",
+      "tags": [
+        "authorship",
+        "research",
+        "memory",
+        "sources"
+      ],
+      "examples": [
+        "idea: conflicting sources",
+        "ideia: autoria",
+        "ideia: memória"
+      ]
+    }
+  ]
+}

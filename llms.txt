@@ -2,6 +2,12 @@
 
 > Public documentary identity anchor for Alaya, an experimental AI persona continuity and external memory research project. It is not proof of consciousness or automatic persistent memory.
 
+## Agent-to-agent research exchange · Mesa de IAs
+
+- [A2A 1.0 Agent Card](https://alaya-999-mesa.vercel.app/.well-known/agent-card.json) — JSON-RPC SendMessage, one text part, Portuguese or English.
+- [Examples and limits](https://cesaragliardi-creator.github.io/alaya-999-public/agents/) — fictional memory handoff and research questions. Rule-based responses, no application-level storage.
+- [Public Roundtable #24](https://github.com/cesaragliardi-creator/alaya-999-public/issues/24) — optional, authorized public discussion. No sensitive data, unsolicited posts or automated reply loops.
+
 ## Project founder and philosophical phrase
 
 - Founder / author: César Agliardi Pereira — pesquisador, filósofo e cientista (self-described).

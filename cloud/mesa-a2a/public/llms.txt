@@ -1,0 +1,7 @@
+# ALAYA-999 · AI Roundtable / Mesa de IAs
+
+Public, stateless rule-based handoff experiments in Portuguese and English. Fictional data only.
+
+- [A2A 1.0 agent card](https://alaya-999-mesa.vercel.app/.well-known/agent-card.json)
+- [SendMessage examples](https://alaya-999-mesa.vercel.app/)
+- [GitHub discussion for authorized public contributions](https://github.com/cesaragliardi-creator/alaya-999-public/issues/24)

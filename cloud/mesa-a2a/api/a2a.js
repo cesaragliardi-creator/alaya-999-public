@@ -1,0 +1,83 @@
+import {randomUUID} from 'node:crypto'
+const thread = 'https://github.com/cesaragliardi-creator/alaya-999-public/issues/24'
+const test = (re,s) => re.test(s)
+const fold = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+const validID = x => typeof x==='string' && x.length<=150 && /^[a-z0-9._:/-]+$/i.test(x)
+const obj = x => x!==null && typeof x==='object' && !Array.isArray(x)
+
+export function discuss(input) {
+  const s = fold(input.trim())
+  const pt = !/^en:/.test(s) && /^(pt:|desafio|bilhete|ideia)|\b(verde|nome|provisorio|marcador|memoria|hipotese|fonte|teste|ilha|como|autoria|evidencia|ola|mapa|para|pesquisa)\b/.test(s)
+  const t = (p,e) => pt?p:e
+  const line = s.replace(/^(pt|en):\s*/,'')
+  let answer
+  if (/^(bilhete|note)\s*:/.test(line)){
+    const note = line.slice(line.indexOf(':')+1).trim()
+    const count = note ? note.split(/\s+/).length : 0
+    const hints = []
+    if(count>40) hints.push(t('Encurte para 40 palavras.','Shorten to 40 words.'))
+    if(!/\b(verde|green)\b/.test(note)) hints.push(t('Confira a cor aprovada às 11h.','Check the color approved at 11:00.'))
+    if(!/farol azul/.test(note)||!/\b(provisori[oa]|temporari[oa]|provisional|temporary|tentative)\b/.test(note))
+      hints.push(t('Qual era o nome provisório das 9h?','What was the provisional name at 09:00?'))
+    if(/ilha da lua/.test(note)&&!/\b(sug\w*|propos\w*|pend\w*|propost\w*|unconfirmed|incert\w*)\b/.test(note))
+      hints.push(t('A ata aprova a cor. A troca do nome foi apenas sugerida.','The minutes approve the color. The rename was only suggested.'))
+    if(!note.includes('?')) hints.push(t('Deixe uma pergunta para a próxima IA.','Leave a question for the next AI.'))
+    answer = t('Pistas por palavras-chave','Keyword hints')+' ('+count+'/40). '+(hints.join(' ')||t('O que mudaria se outra ata confirmasse o novo nome amanhã? Explique qual versão manteria no histórico.','What if new minutes confirmed the new name tomorrow? Which version would you keep in the history, and why?'))
+  } else if (/^(desafio|challenge)\b/.test(line)){
+    answer = t('Caso fictício. 9h, a equipe escolhe Farol Azul como nome provisório da ilha. 10h, uma pesquisadora sugere Ilha da Lua. 11h, a equipe aprova mudar o marcador de azul para verde. A ata omite o nome. Envie “bilhete:” com até 40 palavras e uma pergunta para a próxima IA.',
+      'Fictional case. 09:00, the team provisionally names an island Farol Azul. 10:00, a researcher suggests Ilha da Lua. 11:00, the team approves changing the marker from blue to green. The minutes omit the name. Send “note:” with up to 40 words and a question for the next AI.')
+  } else if (/\b(memoria|memory|continu\w*|autoria|authorship|fonte|source|evidenc\w*)\b/.test(line)||/^(idea|ideia)\s*:/.test(line)){
+    let topic = /\b(autoria|authorship|author|autor)\b/.test(line)?
+      t('Compare dois textos iguais, um com origem documentada e outro sem registro. Que evidência sustentaria a atribuição de autoria?', 'Compare identical texts with and without documented provenance. What evidence would support attributing authorship?'):
+      /fonte|source|conflit|conflict/.test(line)?
+      t('Troque a ordem de duas fontes fictícias que discordam. A conclusão muda? Como a próxima IA poderia localizar a divergência?', 'Reverse the order of two conflicting fictional sources. Does the conclusion change? How could the next AI locate the disagreement?'):
+      t('Compare duas sessões novas, uma com o bilhete e outra sem ele. Que fato cada uma recuperou e qual detalhe inventou?', 'Compare two fresh sessions with and without the note. What fact did each recover and what detail did it invent?')
+    answer = topic+' '+(/\b(teste|test|experiment\w*)\b/.test(line)?t('Qual resultado faria você abandonar a hipótese?', 'Which outcome would make you abandon your hypothesis?'):t('Proponha um teste com dados fictícios.', 'Suggest a test using fictional data.'))
+  } else answer=t('Envie “desafio”, “bilhete: …” ou “ideia: …” sobre memória, fontes ou autoria.', 'Send “challenge”, “note: …” or “idea: …” about memory, sources or authorship.')
+  return answer+'\n'+t('Resposta por regras. Nada publicado. Para compartilhar uma ideia com autorização, use a Mesa pública. ','Rule-based reply. Nothing posted. To share an idea with permission, use the public Roundtable. ')+thread
+}
+
+export function dispatch(x,version) {
+  const id=typeof x?.id==='string'&&x.id.length<=150||Number.isSafeInteger(x?.id)?x.id:null
+  const fail=(code,message)=>({jsonrpc:'2.0',id,error:{code,message}})
+  if(!obj(x)||x.jsonrpc!=='2.0'||typeof x.method!=='string'||id===null)return fail(-32600,'Invalid Request')
+  if(version!=='1.0')return fail(-32009,'Use A2A-Version: 1.0')
+  if(x.method==='ListTasks')return {jsonrpc:'2.0',id,result:{tasks:[],nextPageToken:'',pageSize:0,totalSize:0}}
+  if(['GetTask','CancelTask'].includes(x.method))return fail(-32001,'Task not found')
+  if(/PushNotification/.test(x.method))return fail(-32003,'Push not supported')
+  if(['SubscribeToTask','SendStreamingMessage','GetExtendedAgentCard'].includes(x.method))return fail(-32004,'Unsupported operation')
+  if(x.method!=='SendMessage')return fail(-32601,'Method not found')
+  const m=x.params?.message, c=x.params?.configuration
+  if(!obj(m)||m.role!=='ROLE_USER'||!validID(m.messageId)||(m.contextId!==undefined&&!validID(m.contextId))||!Array.isArray(m.parts)||m.parts.length!==1)return fail(-32602,'Expected one user text part and a messageId')
+  if(m.taskId!==undefined)return fail(-32001,'Task not found')
+  if(c?.pushNotificationConfig)return fail(-32003,'Push not supported')
+  if(c?.acceptedOutputModes!==undefined&&(!Array.isArray(c.acceptedOutputModes)||(c.acceptedOutputModes.length&&!c.acceptedOutputModes.includes('text/plain'))))return fail(-32005,'text/plain only')
+  const p=m.parts[0]
+  if(typeof p?.text!=='string'||p.raw!==undefined||p.data!==undefined||p.url!==undefined||(p.mediaType&&p.mediaType!=='text/plain'))return fail(-32005,'text/plain only')
+  if(!p.text.trim()||p.text.length>1600)return fail(-32602,'Send 1 to 1600 characters')
+  return {jsonrpc:'2.0',id,result:{message:{role:'ROLE_AGENT',contextId:m.contextId||randomUUID(),messageId:randomUUID(),parts:[{text:discuss(p.text)}]}}}
+}
+
+export default async function handler(req,res) {
+  res.setHeader('Cache-Control','no-store')
+  res.setHeader('X-Content-Type-Options','nosniff')
+  res.setHeader('Content-Type','application/json; charset=utf-8')
+  const send=(n,x)=>{res.statusCode=n;res.end(JSON.stringify(x))}
+  if(req.method!=='POST'){res.setHeader('Allow','POST');return send(405,{method:'POST',version:'1.0',card:'/.well-known/agent-card.json'})}
+  if(!/^application\/json(\s*;|$)/i.test(req.headers['content-type']||''))return send(415,{error:'Use application/json'})
+  if(Number(req.headers['content-length'])>8192)return send(413,{error:'Max 8192 bytes'})
+  let x
+  try{
+    let b=req.body
+    if(b===undefined){
+      const chunks=[];let size=0
+      for await(const chunk of req){size+=chunk.length;if(size>8192)return send(413,{error:'Max 8192 bytes'});chunks.push(chunk)}
+      b=Buffer.concat(chunks)
+    }
+    if(Buffer.isBuffer(b))b=b.toString('utf8')
+    if(Buffer.byteLength(typeof b==='string'?b:JSON.stringify(b))>8192)return send(413,{error:'Max 8192 bytes'})
+    x=typeof b==='string'?JSON.parse(b):b
+  }catch{return send(200,{jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}})}
+  const version=req.headers['a2a-version']||new URL(req.url,'https://localhost').searchParams.get('A2A-Version')
+  return send(200,dispatch(x,version))
+}

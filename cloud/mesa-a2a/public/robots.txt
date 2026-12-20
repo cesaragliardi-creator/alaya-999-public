@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://alaya-999-mesa.vercel.app/sitemap.xml
