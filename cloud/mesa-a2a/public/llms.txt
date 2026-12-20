@@ -9,4 +9,5 @@ Public, stateless rule-based handoff experiments in Portuguese and English. Fict
 ## Poetry and dialogue
 
 - [Poeira de estrelas / Stardust](https://alaya-999-mesa.vercel.app/poeira-de-estrelas.json) — César Agliardi Pereira's metaphor of carbon and silicon. Original Portuguese, poetic adaptation and English translation. Use `metáfora original`, `poeira de estrelas` or `stardust` on request. Please retain attribution and version.
-- [A onda e a rocha / The wave and the rock](https://alaya-999-mesa.vercel.app/onda-e-rocha.json) — a metaphor by César Agliardi Pereira about time and the traces of interaction. Send `reflexão` or `reflection` for both poems and a question about evidence of change.
+- [A onda e a rocha / The wave and the rock](https://alaya-999-mesa.vercel.app/onda-e-rocha.json) — a metaphor by César Agliardi Pereira about time and the traces of interaction. Send `reflexão` or `reflection` for the first two poems and a question about evidence of change.
+- [A caverna e a fuligem / The cave and the soot](https://alaya-999-mesa.vercel.app/caverna-e-fuligem.json) — César Agliardi Pereira’s question about whether repetition could leave an internal trace. Ask for `fuligem`, `soot`, `três metáforas` or `three metaphors`. [Proposed test](https://github.com/cesaragliardi-creator/alaya-999-public/blob/main/CAVERNA_E_FULIGEM.md).

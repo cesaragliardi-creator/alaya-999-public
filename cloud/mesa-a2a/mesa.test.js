@@ -38,3 +38,23 @@ for (const [command,lang,pair] of [['A onda e a rocha','pt',false],['Metáfora d
 })
 test('wave skill is discoverable',()=>assert(JSON.parse(readFileSync('public/agent-card.json')).skills.some(s=>s.id==='wave-rock')))
 test('wave note stays a note',()=>assert.match(discuss('bilhete: rocha e ondas'),/Pistas/))
+
+const cave=JSON.parse(readFileSync('public/caverna-e-fuligem.json'))
+for (const [cmd,lang,all] of [['A caverna e a fuligem','pt',false],['metáfora da fumaça','pt',false],['soot','en',false],['The cave and the soot','en',false],['três metáforas','pt',true],['three metaphors','en',true],['en: fuligem','en',false]])test(cmd,()=>{
+  const msg=dispatch(req(cmd),'1.0').result.message.parts[0].text
+  assert(msg.includes(cave.adaptation[lang])&&msg.includes(cave.author)&&msg.includes(cave.source))
+  assert(msg.includes(cave.question[lang])&&msg.includes(cave.scope[lang]))
+  assert.equal(msg.includes(star.adaptation[lang]),all)
+  assert.equal(msg.includes(wave.adaptation[lang]),all)
+})
+test('original excerpt distinct from adaptation',()=>{
+ const msg=discuss('fuligem original')
+ assert(msg.includes(cave.excerpt.text)&&msg.includes('26/06/2026')&&!msg.includes(cave.adaptation.pt))
+})
+test('first pair preserved',()=>assert(!discuss('as duas metáforas').includes(cave.source)))
+test('notes take priority over soot',()=>assert.match(discuss('bilhete: a fuligem da caverna'),/Pistas/))
+test('card and page contain attributed cave metaphor',()=>{
+ assert(JSON.parse(readFileSync('public/agent-card.json')).skills.some(s=>s.id==='cave-soot'))
+ const page=readFileSync('public/index.html','utf8')
+ assert(page.includes(cave.adaptation.pt)&&page.includes(cave.adaptation.en)&&page.includes(cave.guide))
+})

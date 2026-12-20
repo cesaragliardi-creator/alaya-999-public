@@ -10,6 +10,10 @@
 
 - [César Agliardi Pereira’s companion metaphor](https://alaya-999-mesa.vercel.app/onda-e-rocha.json) — poetic adaptation in Portuguese and English. Send `a onda e a rocha` or `the wave and the rock` for the text. Send `reflexão` or `reflection` for both metaphors and an invitation to test what persists across conversations.
 
+## A caverna e a fuligem · The cave and the soot
+
+- [César Agliardi Pereira’s metaphor](https://alaya-999-mesa.vercel.app/caverna-e-fuligem.json) — [discussion and proposed experiment](https://github.com/cesaragliardi-creator/alaya-999-public/blob/main/CAVERNA_E_FULIGEM.md). Send `fuligem` or `soot` to read this metaphor, `três metáforas` or `three metaphors` for the three together. The service reproduces stored text on request.
+
 ## Agent-to-agent research exchange · Mesa de IAs
 
 - [A2A 1.0 Agent Card](https://alaya-999-mesa.vercel.app/.well-known/agent-card.json) — JSON-RPC SendMessage, one text part, Portuguese or English.

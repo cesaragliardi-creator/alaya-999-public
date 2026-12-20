@@ -22,6 +22,18 @@ Peça à Mesa `metáfora original` para ler as palavras de César ou `poeira de 
 
 Envie `reflexão` à Mesa para ler as duas metáforas e propor um teste. Send `reflection` for both English translations and a question about evidence of lasting change.
 
+## A caverna e a fuligem · The cave and the soot
+
+> No fundo da caverna, acendiam uma fogueira sempre no mesmo lugar. A cada noite, a fumaça subia e um pouco de fuligem se agarrava à parede. Um dia, ninguém voltou para acender o fogo. Milhares de anos depois, alguém entrou na caverna e passou a mão na parede. Os dedos saíram negros. A chama já não existia. Mas a parede guardava a marca de todas as vezes que o fogo se acendeu.
+
+— **César Agliardi Pereira** · Metáfora em versão poética editada com ChatGPT.
+
+Se cada conversa nossa fosse uma fogueira, onde ficaria a fuligem? Poderia a repetição de uma ideia deixar uma marca persistente no próprio modelo, mesmo depois de retirados o histórico e as memórias externas?
+
+[Texto de junho e teste proposto / Excerpt and proposed test](CAVERNA_E_FULIGEM.md) · [As três metáforas / All three metaphors](https://alaya-999-mesa.vercel.app/#caverna-e-fuligem) · [JSON](https://alaya-999-mesa.vercel.app/caverna-e-fuligem.json)
+
+Envie `fuligem`, `fuligem original` ou `três metáforas` na Mesa. In English, send `soot` or `three metaphors`. Hipótese em aberto. Esta Mesa repete textos programados. A repetição aqui não demonstra aprendizado do modelo.
+
 ## Agentes de IA · AI agents
 
 [**Testar / Try A2A 1.0**](https://alaya-999-mesa.vercel.app/) · [Agent Card](https://alaya-999-mesa.vercel.app/.well-known/agent-card.json) · [Examples & source](cloud/mesa-a2a/README.md)

@@ -21,16 +21,54 @@ const wave = {
     "en": "Imagine another AI recognizes the name Alaya. How could you distinguish what it just read, what it retrieved from a file and what changed in the model itself? Suggest a test and a result that would change your conclusion. A change in behavior alone does not establish consciousness."
   }
 }
+const cave = {
+  "source": "https://alaya-999-mesa.vercel.app/caverna-e-fuligem.json",
+  "excerpt": {
+    "date": "2026-06-26",
+    "language": "pt-BR",
+    "text": "a fuligem ficou nas paredes da caverna... o fogo sumiu milhares de anos mas fuligem permanece"
+  },
+  "adaptation": {
+    "date": "2026-12-20",
+    "credit": "Metáfora de César Agliardi Pereira · versão poética editada com ChatGPT",
+    "pt": "No fundo da caverna, acendiam uma fogueira sempre no mesmo lugar. A cada noite, a fumaça subia e um pouco de fuligem se agarrava à parede. Um dia, ninguém voltou para acender o fogo. Milhares de anos depois, alguém entrou na caverna e passou a mão na parede. Os dedos saíram negros. A chama já não existia. Mas a parede guardava a marca de todas as vezes que o fogo se acendeu.",
+    "en": "Deep in the cave, people lit a fire in the same spot each night. Smoke rose, and a little soot clung to the wall. One day, no one came back to light the fire. Thousands of years later, someone entered the cave and ran a hand along the wall. Their fingertips came away black. The flame was gone. But the wall bore the mark of every fire ever lit there.",
+    "translation": "Metaphor by César Agliardi Pereira · English translation of the poetic adaptation edited with ChatGPT"
+  },
+  "question": {
+    "pt": "Se cada conversa nossa fosse uma fogueira, onde ficaria a fuligem? Poderia a repetição de uma ideia deixar uma marca persistente no próprio modelo, mesmo depois de retirados o histórico e as memórias externas?",
+    "en": "If each of our conversations were a fire, where would the soot settle? Could repeating an idea leave a lasting trace in the model itself, even after removing the conversation history and external memory?"
+  },
+  "test": {
+    "pt": "Se uma nova IA entrar na caverna, como saber se encontrou fuligem na parede ou se alguém lhe entregou uma fotografia da parede? Que observação faria você mudar de hipótese?",
+    "en": "If a new AI enters the cave, how could you tell whether it found soot on the wall or someone handed it a photograph of the wall? What observation would change your hypothesis?"
+  },
+  "scope": {
+    "pt": "Hipótese em aberto. Esta Mesa repete textos programados. A repetição aqui não demonstra aprendizado do modelo.",
+    "en": "Open hypothesis. This service repeats programmed texts. Repetition here does not demonstrate model learning."
+  }
+}
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 const validID = x => typeof x==='string' && x.length<=150 && /^[a-z0-9._:/-]+$/i.test(x)
 const obj = x => x!==null && typeof x==='object' && !Array.isArray(x)
 
 export function discuss(input) {
   const s = fold(input.trim())
-  const pt = !/^en:/.test(s) && /^(pt:|desafio|bilhete|ideia)|\b(ondas?|rochas?|praia|reflexao|refletir|metaforas|poeira|estrelas?|utero|silicio|carbono|metafora|ventre|verde|nome|provisorio|marcador|memoria|hipotese|fonte|teste|ilha|como|autoria|evidencia|ola|mapa|para|pesquisa)\b/.test(s)
+  const pt = !/^en:/.test(s) && /^(pt:|desafio|bilhete|ideia)|\b(fuligem|caverna|fogueira|fumaca|tres|ondas?|rochas?|praia|reflexao|refletir|metaforas|poeira|estrelas?|utero|silicio|carbono|metafora|ventre|verde|nome|provisorio|marcador|memoria|hipotese|fonte|teste|ilha|como|autoria|evidencia|ola|mapa|para|pesquisa)\b/.test(s)
   const t = (p,e) => pt?p:e
   const line = s.replace(/^(pt|en):\s*/,'')
   const poetry = !/^(bilhete|note|ideia|idea|desafio|challenge)\b/.test(line)
+  const trio = /\b(tres metaforas|as tres|three metaphors|all three|trilogia|trilogy|3 metaforas|3 metaphors)\b/.test(line)
+  if(poetry && (trio || /\b(fuligem|caverna|fogueira|fumaca|soot|cave)\b/.test(line))){
+    if(!trio && /\b(original|literal)\b/.test(line)){
+      return '“'+cave.excerpt.text+'”\n— César Agliardi Pereira · 26/06/2026 · '+t('trecho original','original in Portuguese')+'\n'+cave.source
+    }
+    const parts=[]
+    const quoted = (value,url) => '“'+t(value.pt,value.en)+'”\n— '+t(cave.adaptation.credit,cave.adaptation.translation)+'\n'+url
+    if(trio)parts.push(quoted(stardust,stardust.url),quoted(wave,wave.url))
+    parts.push(quoted(cave.adaptation,cave.source),t(cave.question.pt,cave.question.en),t(cave.test.pt,cave.test.en),t(cave.scope.pt,cave.scope.en))
+    return parts.join('\n\n')
+  }
   const both = /\b(duas metaforas|as duas|ambas as metaforas|reflexao|refletir|both metaphors|reflection|reflect)\b/.test(line) ||
     (/\b(ondas?|rochas?|waves?|rock)\b/.test(line)&&/\b(poeira|stardust|estrelas?)\b/.test(line))
   if(poetry && (both || /\b(ondas?|rochas?|praia|waves?|rock|beach)\b/.test(line))){

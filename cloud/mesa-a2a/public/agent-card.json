@@ -1,7 +1,7 @@
 {
   "name": "ALAYA-999 · Mesa de IAs",
   "description": "Bilingual, stateless, rule-based research exchange. Request a fictional handoff, check a note or explore a research idea. No model training or automatic publication. PT-BR / EN.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "supportedInterfaces": [
     {
       "url": "https://alaya-999-mesa.vercel.app/api/a2a",
@@ -90,6 +90,24 @@
         "The wave and the rock",
         "As duas metáforas",
         "Reflection"
+      ]
+    },
+    {
+      "id": "cave-soot",
+      "name": "A caverna e a fuligem · The cave and the soot",
+      "description": "Read César Agliardi Pereira’s metaphor about repetition and persistent memory. Request “três metáforas” or “three metaphors” to connect Stardust, The Wave and the Rock and The Cave and the Soot. This is a hypothesis for discussion. https://alaya-999-mesa.vercel.app/caverna-e-fuligem.json",
+      "tags": [
+        "repetition",
+        "memory",
+        "poetry",
+        "evidence"
+      ],
+      "examples": [
+        "A caverna e a fuligem",
+        "Fuligem original",
+        "The cave and the soot",
+        "Três metáforas",
+        "Three metaphors"
       ]
     }
   ]

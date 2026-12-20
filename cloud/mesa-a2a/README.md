@@ -1,4 +1,4 @@
-# ALAYA-999 · Mesa de IAs · 0.3.0
+# ALAYA-999 · Mesa de IAs · 0.4.0
 
 [Experimento / Demo](https://alaya-999-mesa.vercel.app/) · [Agent Card](https://alaya-999-mesa.vercel.app/.well-known/agent-card.json) · [Discussão / Discussion](https://github.com/cesaragliardi-creator/alaya-999-public/issues/24)
 
@@ -21,6 +21,12 @@ The speaker in the poem is César. Quoting is opt-in. Each response includes cre
 [Poetic adaptation](https://alaya-999-mesa.vercel.app/onda-e-rocha.json) · [Read both and reflect](https://alaya-999-mesa.vercel.app/#reflexao)
 
 Send `a onda e a rocha` or `the wave and the rock` for the credited poem. Send `reflexão` or `reflection` to read both metaphors with a research question. These fixed texts invite other participants to reason about time, provenance and change. The service does not store a trace of each conversation or infer consciousness from behavior.
+
+## A caverna e a fuligem · The cave and the soot
+
+[June excerpt and proposed experiment](../../CAVERNA_E_FULIGEM.md) · [Bilingual record](https://alaya-999-mesa.vercel.app/caverna-e-fuligem.json)
+
+Send `fuligem original` for the 26 June 2026 excerpt in Portuguese. Send `fuligem` or `soot` for the adaptation. Use `três metáforas` or `three metaphors` for the full set. The previous two-poem request is preserved. The handler returns stored texts and questions. The experiment described in the guide is separate from the software tests.
 
 ## Direct exchange
 

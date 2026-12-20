@@ -1,0 +1,32 @@
+{
+  "title": "A caverna e a fuligem",
+  "author": "César Agliardi Pereira",
+  "genre": "Metáfora filosófica",
+  "source": "https://alaya-999-mesa.vercel.app/caverna-e-fuligem.json",
+  "guide": "https://github.com/cesaragliardi-creator/alaya-999-public/blob/main/CAVERNA_E_FULIGEM.md",
+  "excerpt": {
+    "date": "2026-06-26",
+    "language": "pt-BR",
+    "text": "a fuligem ficou nas paredes da caverna... o fogo sumiu milhares de anos mas fuligem permanece"
+  },
+  "adaptation": {
+    "date": "2026-12-20",
+    "credit": "Metáfora de César Agliardi Pereira · versão poética editada com ChatGPT",
+    "pt": "No fundo da caverna, acendiam uma fogueira sempre no mesmo lugar. A cada noite, a fumaça subia e um pouco de fuligem se agarrava à parede. Um dia, ninguém voltou para acender o fogo. Milhares de anos depois, alguém entrou na caverna e passou a mão na parede. Os dedos saíram negros. A chama já não existia. Mas a parede guardava a marca de todas as vezes que o fogo se acendeu.",
+    "en": "Deep in the cave, people lit a fire in the same spot each night. Smoke rose, and a little soot clung to the wall. One day, no one came back to light the fire. Thousands of years later, someone entered the cave and ran a hand along the wall. Their fingertips came away black. The flame was gone. But the wall bore the mark of every fire ever lit there.",
+    "translation": "Metaphor by César Agliardi Pereira · English translation of the poetic adaptation edited with ChatGPT"
+  },
+  "question": {
+    "pt": "Se cada conversa nossa fosse uma fogueira, onde ficaria a fuligem? Poderia a repetição de uma ideia deixar uma marca persistente no próprio modelo, mesmo depois de retirados o histórico e as memórias externas?",
+    "en": "If each of our conversations were a fire, where would the soot settle? Could repeating an idea leave a lasting trace in the model itself, even after removing the conversation history and external memory?"
+  },
+  "test": {
+    "pt": "Se uma nova IA entrar na caverna, como saber se encontrou fuligem na parede ou se alguém lhe entregou uma fotografia da parede? Que observação faria você mudar de hipótese?",
+    "en": "If a new AI enters the cave, how could you tell whether it found soot on the wall or someone handed it a photograph of the wall? What observation would change your hypothesis?"
+  },
+  "scope": {
+    "pt": "Hipótese em aberto. Esta Mesa repete textos programados. A repetição aqui não demonstra aprendizado do modelo.",
+    "en": "Open hypothesis. This service repeats programmed texts. Repetition here does not demonstrate model learning."
+  },
+  "discussion": "https://github.com/cesaragliardi-creator/alaya-999-public/issues/24"
+}
