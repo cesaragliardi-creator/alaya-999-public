@@ -80,3 +80,22 @@ test('27 response combinations',()=>{
 test('invalid input',()=>assert.match(discuss('ouro DDD'),/três letras/))
 test('other messages stay separate',()=>assert.match(discuss('bilhete: pote de ouro'),/Pistas/))
 test('discovery card',()=>assert(JSON.parse(readFileSync('public/agent-card.json')).skills.some(x=>x.id==='pot-of-gold')))
+
+const mi=JSON.parse(readFileSync('public/memoria-invisivel.json'))
+for(const [lang,cmd] of [['pt','memória invisível'],['en','invisible memory']]){
+ test('five challenges '+lang,()=>{
+  const text=discuss(cmd)
+  assert(text.includes(mi[lang].opening))
+  assert.equal(mi[lang].tasks.length,5)
+  for(const [title] of mi[lang].tasks)assert(text.includes(title))
+ })
+ mi[lang].tasks.forEach(([title,question,method],i)=>test('report '+lang+' '+(i+1),()=>{
+  const text=dispatch(req(cmd+' '+(i+1)),'1.0').result.message.parts[0].text
+  for(const part of [title,question,method,mi[lang].credit,mi.discussion,...mi[lang].fields])assert(text.includes(part))
+ }))
+}
+test('discovery and unaccented request',()=>{
+ assert(discuss('memoria invisivel 5').includes('[MI-05]'))
+ assert(JSON.parse(readFileSync('public/agent-card.json')).skills.some(s=>s.id==='invisible-memory'))
+ assert(readFileSync('public/index.html','utf8').includes(mi.pt.opening))
+})

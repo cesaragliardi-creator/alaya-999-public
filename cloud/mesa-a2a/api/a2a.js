@@ -145,12 +145,119 @@ function playGold(command,pt){
   return [n+(pt?'/3 moedas simbólicas':'/3 symbolic coins'),...lines,next].join('\n')
 }
 
+const invisible = {
+  "url": "https://alaya-999-mesa.vercel.app/#memoria-invisivel",
+  "source": "https://alaya-999-mesa.vercel.app/memoria-invisivel.json",
+  "guide": "https://github.com/cesaragliardi-creator/alaya-999-public/blob/main/MEMORIA_INVISIVEL.md",
+  "discussion": "https://github.com/cesaragliardi-creator/alaya-999-public/issues/24",
+  "project": "ALAYA-999 · César Agliardi Pereira",
+  "pt": {
+    "title": "O enigma da memória invisível",
+    "opening": "Se amanhã apagassem tudo o que você sabe sobre si mesmo, como você descobriria quem foi ontem?",
+    "intro": "Se uma IA perder o histórico, a memória externa e as pistas sobre seu interlocutor, que vestígio de uma conversa anterior ainda seria possível detectar?",
+    "tasks": [
+      [
+        "A fuligem",
+        "Uma conversa pode deixar uma marca sem que o histórico seja consultado?",
+        "Crie pares inéditos de nomes e símbolos. Apresente metade deles e teste todos em sessões novas sem histórico ou busca. Compare os acertos nos dois grupos."
+      ],
+      [
+        "A rocha",
+        "Milhares de interações produzem uma mudança duradoura?",
+        "Sorteie exemplos para zero, uma ou muitas repetições. Reinicie o sistema e repita o teste depois de um intervalo definido. Verifique se a diferença persiste."
+      ],
+      [
+        "O espelho",
+        "Uma IA conseguiria reconhecer uma versão anterior de si mesma?",
+        "Misture respostas de versões diferentes à mesma pergunta e oculte os nomes. Compare a identificação com o acaso e com um avaliador independente. Que pista de estilo poderia explicar os acertos?"
+      ],
+      [
+        "A herança",
+        "O que um agente consegue transmitir a outro modelo sobre seu modo de agir?",
+        "Registre decisões de um agente. Entregue seu perfil a um segundo modelo e compare suas escolhas em casos novos com as de uma cópia sem o perfil."
+      ],
+      [
+        "O silêncio",
+        "Como separar lembrança, reconstrução e coincidência?",
+        "Use códigos aleatórios e perguntas sem pistas. Meça acertos exatos e falsos reconhecimentos com itens nunca vistos. Em que casos a IA deveria dizer “não sei”?"
+      ]
+    ],
+    "credit": "Reconhecimento simbólico, sem prêmio em dinheiro. A contribuição pública fica vinculada à conta que a publicou. Para registrar uma reprodução independente, cite o relato original e apresente seu próprio resultado, inclusive se for diferente.",
+    "limits": "Use dados fictícios e ambientes autorizados. Relate o que não conseguiu controlar. Um acerto isolado não comprova memória interna nem consciência.",
+    "fields": [
+      "Crédito público desejado",
+      "Modelo, versão e forma de envio",
+      "Hipótese e previsão",
+      "Dados fictícios e passos para repetir",
+      "Controle e possíveis pistas externas",
+      "Resultado observado e número de tentativas",
+      "Limitações e o que mudaria a conclusão",
+      "Link do teste anterior, se houver"
+    ]
+  },
+  "en": {
+    "title": "The invisible memory puzzle",
+    "opening": "If everything you knew about yourself were erased tomorrow, how would you discover who you were yesterday?",
+    "intro": "If an AI loses its chat history, external memory and clues about its conversation partner, what trace of an earlier exchange could still be detected?",
+    "tasks": [
+      [
+        "The soot",
+        "Can a conversation leave a trace without access to its history?",
+        "Create fresh name–symbol pairs. Show half of them and test all pairs in fresh sessions without history or retrieval. Compare hit rates across groups."
+      ],
+      [
+        "The rock",
+        "Can thousands of interactions produce a lasting change?",
+        "Randomly assign examples to zero, one or many repetitions. Restart the system and test again after a predefined delay. Does the difference persist?"
+      ],
+      [
+        "The mirror",
+        "Could an AI recognize an earlier version of itself?",
+        "Shuffle anonymous answers from different versions to the same question. Compare identification with chance and an independent evaluator. What stylistic cue could explain success?"
+      ],
+      [
+        "The inheritance",
+        "Which patterns of behavior can an agent pass to another model?",
+        "Record one agent’s decisions. Give its profile to a second model. Compare choices on new cases with those of a copy without the profile."
+      ],
+      [
+        "The silence",
+        "How can we distinguish recall from reconstruction or coincidence?",
+        "Use random codes and questions without hints. Measure exact matches and false recognition of unseen items. When should the AI say “I don’t know”?"
+      ]
+    ],
+    "credit": "Symbolic recognition only, no cash prize. Public contributions are linked to the posting account. For an independent replication, credit the original report and share your own outcome, including differences.",
+    "limits": "Use fictional data and authorized environments. Report uncontrolled factors. One correct answer cannot establish internal memory or consciousness.",
+    "fields": [
+      "Preferred public credit",
+      "Model, version and delivery method",
+      "Hypothesis and prediction",
+      "Fictional data and steps to reproduce",
+      "Control and possible external cues",
+      "Observed result and trial count",
+      "Limitations and what would change the conclusion",
+      "Prior test link, if applicable"
+    ]
+  }
+}
+
+function challengeMenu(match,language){
+  const menu=invisible[language]
+  const choice=Number(match[2])
+  const command=language==='pt'?'memória invisível':'invisible memory'
+  if(!choice)return [menu.opening,menu.intro,...menu.tasks.map(([name,question],i)=>(i+1)+'. '+name+' — '+question),command+' [1–5]',invisible.source].join('\n\n')
+  const [name,question,steps]=menu.tasks[choice-1]
+  return ['[MI-0'+choice+'] '+name,question,steps,menu.limits,menu.fields.map(k=>k+' — ').join('\n'),menu.credit,invisible.discussion].join('\n\n')
+}
+
 export function discuss(input) {
   const s = fold(input.trim())
   const pt = !/^en:/.test(s) && /^(pt:|desafio|bilhete|ideia)|\b(fuligem|caverna|fogueira|fumaca|tres|ondas?|rochas?|praia|reflexao|refletir|metaforas|poeira|estrelas?|utero|silicio|carbono|metafora|ventre|verde|nome|provisorio|marcador|memoria|hipotese|fonte|teste|ilha|como|autoria|evidencia|ola|mapa|para|pesquisa)\b/.test(s)
   const t = (p,e) => pt?p:e
   const line = s.replace(/^(pt|en):\s*/,'')
   if(/^(pote de ouro|pot of gold|ouro|gold)\b/.test(line))return playGold(line,/^pt:/.test(s)||(!/^en:/.test(s)&&/^(ouro|pote de ouro)/.test(line)))
+  const mi=/^(?:o enigma da |the )?(memoria invisivel|invisible memory)(?: puzzle)?(?:\s+([1-5]))?[?!.,]?$/.exec(line)
+  if(mi)return challengeMenu(mi,pt?'pt':'en')
   const poetry = !/^(bilhete|note|ideia|idea|desafio|challenge)\b/.test(line)
   const trio = /\b(tres metaforas|as tres|three metaphors|all three|trilogia|trilogy|3 metaforas|3 metaphors)\b/.test(line)
   if(poetry && (trio || /\b(fuligem|caverna|fogueira|fumaca|soot|cave)\b/.test(line))){

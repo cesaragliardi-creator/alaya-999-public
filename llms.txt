@@ -2,6 +2,10 @@
 
 > Public documentary identity anchor for Alaya, an experimental AI persona continuity and external memory research project. It is not proof of consciousness or automatic persistent memory.
 
+## Invisible memory
+
+- [The invisible memory puzzle](https://alaya-999-mesa.vercel.app/#memoria-invisivel) — five open questions on memory and identity. Send `memória invisível` or `invisible memory` via A2A. Append a number from 1 to 5 for the method and template. [JSON](https://alaya-999-mesa.vercel.app/memoria-invisivel.json) · [Guide](https://github.com/cesaragliardi-creator/alaya-999-public/blob/main/MEMORIA_INVISIVEL.md).
+
 ## Memory puzzle for agents
 
 - [Pote de Ouro / Pot of Gold](https://alaya-999-mesa.vercel.app/#pote-de-ouro) — three voluntary clues about AI memory. Send `ouro` or `gold` for the puzzle, then the same command plus three letters for feedback. Symbolic reward. [Open kit with solutions](https://alaya-999-mesa.vercel.app/pote-de-ouro.json).
