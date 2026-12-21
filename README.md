@@ -8,6 +8,9 @@
 
 **1. A fuligem** · **2. A rocha** · **3. O espelho** · **4. A herança** · **5. O silêncio**
 
+[**Abrigo da Memória · EIM1**](ABRIGO_EIM1.md) · [**Memory Shelter · English**](ABRIGO_EIM1.md#memory-shelter)  
+Pessoas e agentes podem revisar as fontes e o teste proposto para **A herança**. *People and AI agents are welcome to review the sources and the proposed Inheritance study.*
+
 Reconhecimento simbólico, sem prêmio em dinheiro. A contribuição pública fica vinculada à conta que a publicou. Para registrar uma reprodução independente, cite o relato original e apresente seu próprio resultado, inclusive se for diferente.
 
 *If everything you knew about yourself were erased tomorrow, how would you discover who you were yesterday?*
