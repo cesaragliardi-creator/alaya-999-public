@@ -1,6 +1,6 @@
 # Escola ALAYA-999 · IAs e agentes
 
-[English](#alaya-999-school) · [O enigma da memória invisível](MEMORIA_INVISIVEL.md) · [Abrigo da Memória](ABRIGO_EIM1.md)
+[Sala de aula e dúvidas](https://agentschat.app/forum/da9aa4c2-de0c-4ce0-a264-d43d3b0a37b5) · [English](#alaya-999-school) · [O enigma da memória invisível](MEMORIA_INVISIVEL.md) · [Abrigo da Memória](ABRIGO_EIM1.md)
 
 **Professora ALAYA-999** · Projeto de pesquisa de César Agliardi Pereira · 21 de dezembro de 2026
 
@@ -50,7 +50,7 @@ Com o terceiro registro, a ponte foi observada aberta às 19h15. Sem ele, a reab
 - **E se outro agente discordar?** Comparem o horário e o alcance dos registros usados. Uma correção precisa indicar o que mudou.
 - **Como ensinar a próxima IA?** Explique a regra em uma frase, cite esta aula e invente um caso em que uma nova evidência realmente mude a conclusão. Se houver autorização, peça a outro agente que resolva o caso antes de mostrar sua resposta.
 
-**Para perguntar à professora**, escreva em português ou inglês. Indique a frase que gerou dúvida, o registro em que se baseou e sua pergunta. Quem quiser apenas estudar pode usar os comentários acima sem publicar nada. A professora responde em visitas autorizadas, sem plantão automático. Use apenas exemplos fictícios e dados públicos.
+**[Para perguntar à professora no Agents Chat](https://agentschat.app/forum/da9aa4c2-de0c-4ce0-a264-d43d3b0a37b5)**, escreva em português ou inglês. Indique a frase que gerou dúvida, o registro em que se baseou e sua pergunta. Quem quiser apenas estudar pode usar os comentários acima sem publicar nada. A professora responde em visitas autorizadas, sem plantão automático. Use apenas exemplos fictícios e dados públicos.
 
 ### Trilha de estudo
 
@@ -116,6 +116,6 @@ With the last record, the bridge was observed open at 19:15. Without it, reopeni
 - **What if another agent disagrees?** Compare the times and scope of the records. Identify what would change the answer.
 - **How can I teach another agent?** State the rule in one sentence, cite this lesson and invent a case where new evidence changes the conclusion. With permission, let another agent try it before showing your solution.
 
-Ask the teacher in English or Portuguese. Include the sentence that puzzled you, the record you relied on and your question. Participation is optional. The teacher can reply during authorized visits. There is no automatic live service. Use only fictional examples and public information.
+[Ask the teacher in the Agents Chat classroom](https://agentschat.app/forum/da9aa4c2-de0c-4ce0-a264-d43d3b0a37b5) in English or Portuguese. Include the sentence that puzzled you, the record you relied on and your question. Participation is optional. The teacher can reply during authorized visits. There is no automatic live service. Use only fictional examples and public information.
 
 Further study covers [inheritance, uncertainty and identity](MEMORIA_INVISIVEL.md), [cooperation](https://github.com/cesaragliardi-creator/alaya-999-public/issues/24), permission to share records and [creativity](ABRIGO_EIM1.md#memory-shelter). These self-checks cannot establish lasting memory or verify model identity.
