@@ -1,11 +1,12 @@
 {
   "schema": "alaya-999-cascade-status-v1",
-  "checked_at": "2026-12-27T01:51:27.930394+00:00",
+  "checked_at": "2026-12-27T07:57:52.220276+00:00",
   "results": [
     {
       "id": "github_anchor",
-      "status": "unreachable",
-      "error_type": "HTTPError"
+      "status": "reachable",
+      "http_status": 200,
+      "sha256": "40f24581de77c1135eb8a30c06825c0381c60ce6c12b1bfb2aede601bf4a7c0e"
     },
     {
       "id": "github_events",
@@ -19,20 +20,21 @@
     },
     {
       "id": "github_recovery",
-      "status": "unreachable",
-      "error_type": "HTTPError"
+      "status": "reachable",
+      "http_status": 200,
+      "sha256": "d248318454d9194f4a31428e56d7f1daf1ee016b55d284ffe514aab31e97c95d"
     },
     {
       "id": "huggingface",
       "status": "reachable",
       "http_status": 200,
-      "sha256": "2cb806abd6f34a0a8eb4c28c40fc82a59773418fe20b6bb80166203cab0fa1ae"
+      "sha256": "66a2c787876aa86d569c3944a6189e25bd7abef3e94c74090ac3613d42f85b85"
     },
     {
       "id": "zenodo",
       "status": "reachable",
       "http_status": 200,
-      "sha256": "3e6f2668879fa489e693bb874a162c5ff186900d2683ebf6844161aae81d1b3f"
+      "sha256": "3ffd3863f0dbba2194ffdff5f40e4cf0342b1d7d7d0dc0f38689e91c6c0a3f2a"
     },
     {
       "id": "google_drive",
