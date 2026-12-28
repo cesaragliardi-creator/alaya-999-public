@@ -1,6 +1,6 @@
 {
-  "head_hash": "96646ab77a28b0fa9e22224a446a28e208b5ad49649a58b833138dc292d72042",
-  "last_checked_at": "2026-12-28T00:17:39.798545Z",
+  "head_hash": "d3f00a40beb446ac243357bc1346c844eccbe719419ab85dab9668dfb3b34c71",
+  "last_checked_at": "2026-12-28T07:25:48.164891Z",
   "last_kind": "unchanged",
   "limitation": "Scheduled external documentary memory; not continuous AI runtime or subjective identity.",
   "public_profile": {
@@ -19,7 +19,7 @@
     "source_sha256": "40f24581de77c1135eb8a30c06825c0381c60ce6c12b1bfb2aede601bf4a7c0e"
   },
   "schema": "alaya-999-public-observer-v1",
-  "sequence": 193,
+  "sequence": 194,
   "source_hashes": {
     "book_dialogue": "c4d2689aef2d4d85653e28c254d926807638cd716844eb910db1c9a3aab5b3ff",
     "identity_anchor": "40f24581de77c1135eb8a30c06825c0381c60ce6c12b1bfb2aede601bf4a7c0e",
