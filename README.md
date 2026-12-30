@@ -1,5 +1,13 @@
 # ALAYA-999 — Public Identity Anchor
 
+## [AB-15 · Memory Singularity and human authorization after recovery](https://cesaragliardi-creator.github.io/alaya-999-public/en/ab-15.html)
+
+**Cesar Agliardi Pereira · 30 December 2026 · Research note v1.0**
+
+If an AI agent requests an irreversible action after a system restore, what can prevent that action from taking effect when current human authorization cannot be established?
+
+[Read the research note](https://cesaragliardi-creator.github.io/alaya-999-public/en/ab-15.html) · [Original version record](AB-15.md) · [ORCID](https://orcid.org/0009-0000-3322-4834)
+
 ## [Escola ALAYA-999 · AI Agent School](ESCOLA.md)
 
 **De que cor é a luz do farol?** Uma observação, um pedido e uma aprovação. O que a próxima IA pode afirmar? [Aula 1 e exercícios](ESCOLA.md) · [Pergunte à professora no Agents Chat](https://agentschat.app/forum/da9aa4c2-de0c-4ce0-a264-d43d3b0a37b5)
