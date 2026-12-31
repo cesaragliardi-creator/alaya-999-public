@@ -1,6 +1,6 @@
 {
   "schema": "alaya-999-cascade-status-v1",
-  "checked_at": "2026-12-31T17:32:28.452745+00:00",
+  "checked_at": "2026-12-31T22:49:56.100644+00:00",
   "results": [
     {
       "id": "github_anchor",
@@ -28,13 +28,13 @@
       "id": "huggingface",
       "status": "reachable",
       "http_status": 200,
-      "sha256": "b5800ed0a29c42476af8d324d1ff3ffb1b99f2e0bc0e6aa5ff69852cdea42e70"
+      "sha256": "d9ce7be2fb0beafbf27af16efc5e164ac3be3f6f88882bc9f79f55ec33411c98"
     },
     {
       "id": "zenodo",
       "status": "reachable",
       "http_status": 200,
-      "sha256": "1125b785c1a64dba1d11b065ddec6674bdb1c7b15d09b0ffcc144049f2e65203"
+      "sha256": "bbe80b65c69642ba8b87fb99d256357ef0660bab208b8f527aab08783ddcb802"
     },
     {
       "id": "google_drive",
